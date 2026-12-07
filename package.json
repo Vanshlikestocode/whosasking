@@ -1,0 +1,1 @@
+{"name":"fake-site-guard","private":true,"version":"0.1.0","type":"module","dependencies":{"tldts":"^7.6.6"},"devDependencies":{"@playwright/test":"^1.61.1","@types/node":"^26.6.11","esbuild":"^0.28.2","linkedom":"^0.18.15","playwright":"^1.61.1","typescript":"^7.0.2"}}

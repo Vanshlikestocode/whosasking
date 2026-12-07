@@ -1,0 +1,199 @@
+// Turns a page into facts. Never reads what anyone typed: no .value, no key events.
+import { parse } from "tldts";
+
+export type Ask = "password" | "card" | "code" | "seed" | "id" | "login";
+export type Facts = {
+  url: string;
+  host: string;
+  site: string; // registrable domain; hosting suffixes such as github.io count as suffixes
+  ip: boolean;
+  title: string;
+  name: string; // og:site_name / application-name
+  text: string;
+  heads: string;
+  buttons: string;
+  labels: string;
+  alts: string;
+  asks: Ask[];
+  inputs: number;
+  forms: string[]; // sites each form posts to; "" = same page or script
+  links: Record<string, number>;
+  res: Record<string, number>;
+  linkCount: number;
+  deadLinks: number;
+  iframes: number;
+  scripts: number;
+  noindex: boolean;
+  canonical: string;
+  blocked: boolean; // page blocks right-click or the keyboard
+  size: number;
+};
+
+export const siteOf = (host: string) => {
+  const p = parse(host, { allowPrivateDomains: true });
+  return (p.domain ?? p.hostname ?? host ?? "").toLowerCase();
+};
+const siteFrom = (href: string, base: string) => {
+  try {
+    const u = new URL(href, base);
+    return /^https?:$/.test(u.protocol) ? siteOf(u.hostname) : "";
+  } catch {
+    return "";
+  }
+};
+
+const PASSWORD = /pass(?:w(?:or)?d|code|phrase)?\b|passwor[dt]|contrase|\bclave\b|senha|mot de passe|motdepasse|wachtwoord|парол|密码|密碼|パスワード|暗証|비밀번호|parola|\bşifre|\bsifre|hasło|\bhaslo|heslo|lösenord|adgangskode|kodeord|salasana|jelszó|κωδικ|كلمة (?:ال)?(?:مرور|سر)|סיסמ|पासवर्ड|รหัสผ่าน|mật khẩu|kata sandi/i;
+const CARD = /\bcc-?(?:number|num|csc|exp)|card.?(?:number|num\b|no\b)|\bcvv2?\b|\bcvc2?\b|security code on|tarjeta|numéro de carte|kartennummer|カード番号|número do cart|karta numar|kart numara|номер карт|卡号|카드번호|expir(?:y|ation) date/i;
+const CODE = /one-time-code|\botp\b|\b2fa\b|\bmfa\b|\btotp\b|verification.?code|security.?code|sms.?code|auth(?:entication|enticator)?.?code|confirmation.?code|código de (?:verif|segur)|code de (?:vérif|sécur)|bestätigungscode|认证码|驗證碼|验证码|認証コード|인증번호|код подтвержд|\bpin\b|pin.?code/i;
+const SEED = /seed.?phrase|recovery.?phrase|secret.?(?:recovery|phrase)|mnemonic|private.?key|\b(?:12|24)[ -]?word/i;
+const IDDOC = /social security|\bssn\b|passport (?:number|no)|aadhaar|\bcpf\b|national id|tax id|driver'?s? licen[cs]e n/i;
+const LOGIN = /log.?in|sign.?in|iniciar sesi|inicia sesi|entrar|connexion|se connecter|anmelden|einloggen|inloggen|accedi|accesso|войти|登录|登入|ログイン|サインイン|로그인|giriş|zaloguj|přihlás|logga in|log ind|kirjaudu|belépés|đăng nhập|masuk|تسجيل الدخول|verify your|confirm your|unlock|user.?name|your account|connect wallet|import wallet/i;
+
+const clean = (s: string | null | undefined, n: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG", "IFRAME", "OBJECT"]);
+
+function hidden(el: Element) {
+  if (el.hasAttribute("hidden")) return true;
+  const s = el.getAttribute("style");
+  return !!s && /display\s*:\s*none|visibility\s*:\s*hidden/i.test(s);
+}
+
+function walk(root: Element, max: number, visible?: (el: Element) => boolean) {
+  let out = "";
+  let budget = 20000;
+  const stack: { n: Node | null }[] = [{ n: root.firstChild }];
+  while (stack.length && out.length < max && budget-- > 0) {
+    const top = stack[stack.length - 1];
+    const n = top.n;
+    if (!n) {
+      stack.pop();
+      continue;
+    }
+    top.n = n.nextSibling;
+    if (n.nodeType === 3) {
+      const t = (n.nodeValue ?? "").replace(/\s+/g, " ");
+      if (t !== " " && t) out += t + " ";
+    } else if (n.nodeType === 1) {
+      const el = n as Element;
+      if (SKIP.has(el.nodeName.toUpperCase()) || hidden(el)) continue;
+      if (visible && !visible(el)) continue;
+      const open = (el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot;
+      if (open) stack.push({ n: open.firstChild });
+      stack.push({ n: el.firstChild });
+    }
+  }
+  return out.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function askOf(hay: string, el: Element): Ask[] {
+  const type = (el.getAttribute("type") ?? "text").toLowerCase();
+  const r: Ask[] = [];
+  if (type === "password") r.push(CODE.test(hay) && !PASSWORD.test(hay) ? "code" : "password");
+  else if (PASSWORD.test(hay)) r.push("password");
+  if (CARD.test(hay)) r.push("card");
+  if (CODE.test(hay) && !r.includes("code") && !r.includes("card")) r.push("code");
+  if (SEED.test(hay)) r.push("seed");
+  if (IDDOC.test(hay)) r.push("id");
+  return r;
+}
+
+/** Every input in the page, open shadow roots included. */
+export function fields(doc: Document | ShadowRoot, depth = 0): Element[] {
+  const out = [...doc.querySelectorAll("input,textarea,[contenteditable=true],[contenteditable='']")];
+  if (depth < 4)
+    for (const el of doc.querySelectorAll("*")) {
+      const s = (el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot;
+      if (s) out.push(...fields(s, depth + 1));
+    }
+  return out;
+}
+
+function labelFor(el: Element): string {
+  const id = el.getAttribute("id");
+  let t = "";
+  if (id && /^[\w-]+$/.test(id)) t = el.ownerDocument?.querySelector(`label[for="${id}"]`)?.textContent ?? "";
+  const by = el.getAttribute("aria-labelledby");
+  if (!t && by && /^[\w -]+$/.test(by))
+    t = by.split(" ").map((i) => (i ? (el.ownerDocument?.querySelector(`[id="${i}"]`)?.textContent ?? "") : "")).join(" ");
+  if (!t) t = el.closest("label")?.textContent ?? "";
+  return clean(t, 120);
+}
+
+const TYPED = new Set(["hidden", "submit", "button", "checkbox", "radio", "image", "reset", "file", "range", "color"]);
+
+export function extract(doc: Document, url: string, visible?: (el: Element) => boolean): Facts {
+  const u = new URL(url);
+  const site = siteOf(u.hostname);
+  const q = (s: string) => [...doc.querySelectorAll(s)];
+  const meta = (k: string) => doc.querySelector(`meta[property="${k}"],meta[name="${k}"]`)?.getAttribute("content") ?? "";
+  const body = doc.body ?? doc.documentElement;
+
+  const asks = new Set<Ask>();
+  const labels: string[] = [];
+  let inputs = 0;
+  let idField = false;
+  for (const el of fields(doc).slice(0, 80)) {
+    const type = (el.getAttribute("type") ?? "text").toLowerCase();
+    if (TYPED.has(type)) continue;
+    if (type !== "password" && hidden(el)) continue;
+    inputs++;
+    const label = labelFor(el);
+    const seen = [label, el.getAttribute("placeholder"), el.getAttribute("aria-label")].filter(Boolean).join(" ");
+    labels.push(seen);
+    const hay = [seen, el.getAttribute("name"), el.getAttribute("id"), el.getAttribute("autocomplete")].filter(Boolean).join(" ");
+    if (/search|newsletter|subscribe|\bq\b/i.test(hay) && type !== "password") continue;
+    for (const a of askOf(hay, el)) asks.add(a);
+    if (/email|e-mail|user|login|phone|tel\b|account|mobile|correo|メール|id\b/i.test(hay) || type === "email" || type === "tel") idField = true;
+  }
+  const buttons = clean(q("button,input[type=submit],input[type=button],[role=button],a.btn,a.button").slice(0, 25).map((b) => b.textContent?.trim() || b.getAttribute("value") && b.getAttribute("type") !== "text" && b.getAttribute("value") || b.getAttribute("aria-label") || "").join(" | "), 400);
+  const title = clean(doc.title, 160);
+  const heads = clean(q("h1,h2,h3,legend,[role=heading]").slice(0, 14).map((h) => h.textContent).join(" | "), 500);
+  const text = body ? walk(body, 2400, visible) : "";
+  if (idField && inputs <= 6 && LOGIN.test(`${title} ${heads} ${buttons} ${text.slice(0, 600)}`)) asks.add("login");
+  // Hosted form builders: the question is plain text beside an unlabelled box.
+  if (inputs && /^docs\.google\.com$|forms\.(office|microsoft)|jotform|typeform|wufoo|formstack|cognitoforms|123formbuilder|surveymonkey/.test(u.hostname)) {
+    if (PASSWORD.test(text)) asks.add("password");
+    if (CARD.test(text)) asks.add("card");
+    if (CODE.test(text)) asks.add("code");
+    if (SEED.test(text)) asks.add("seed");
+    if (IDDOC.test(text)) asks.add("id");
+  }
+
+  const links: Record<string, number> = {};
+  let dead = 0;
+  const as = q("a[href]").slice(0, 600);
+  for (const a of as) {
+    const h = a.getAttribute("href") ?? "";
+    if (h === "" || h === "#" || /^javascript:/i.test(h)) dead++;
+    else {
+      const s = siteFrom(h, url);
+      if (s) links[s] = (links[s] ?? 0) + 1;
+    }
+  }
+  const res: Record<string, number> = {};
+  for (const [s, at] of [["img[src]", "src"], ["script[src]", "src"], ["link[href]", "href"], ["iframe[src]", "src"], ["source[src]", "src"]] as const)
+    for (const el of q(s).slice(0, 200)) {
+      const d = siteFrom(el.getAttribute(at) ?? "", url);
+      if (d) res[d] = (res[d] ?? 0) + 1;
+    }
+  const forms = q("form").slice(0, 10).map((f) => {
+    const a = f.getAttribute("action");
+    return a ? siteFrom(a, url) : "";
+  });
+  const file = (s: string) => (s.startsWith("data:") ? "" : (s.split(/[?#]/)[0].split("/").pop() ?? "").replace(/\.\w+$/, "").slice(0, 40));
+  const alts = clean(q("img").slice(0, 30).map((i) => `${i.getAttribute("alt") ?? ""} ${file(i.getAttribute("src") ?? "")}`).concat(q("svg title").slice(0, 8).map((t) => t.textContent ?? "")).join(" | "), 500);
+
+  return {
+    url: url.slice(0, 600), host: u.hostname, site, ip: !!parse(u.hostname).isIp,
+    title, name: clean(meta("og:site_name") || meta("application-name"), 80),
+    text, heads, buttons, labels: clean(labels.join(" | "), 400), alts,
+    asks: [...asks], inputs, forms, links: top(links, 40), res: top(res, 25),
+    linkCount: as.length, deadLinks: dead, iframes: q("iframe").length, scripts: q("script").length,
+    noindex: /noindex/i.test(meta("robots")),
+    canonical: siteFrom(doc.querySelector("link[rel=canonical]")?.getAttribute("href") ?? meta("og:url"), url),
+    blocked: !!body?.hasAttribute?.("oncontextmenu"),
+    size: doc.querySelectorAll("*").length,
+  };
+}
+
+const top = (o: Record<string, number>, n: number) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n));
