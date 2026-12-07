@@ -25,7 +25,7 @@ for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => 
     await d.getByLabel("pondlet.example", { exact: true }).check();
     await expect(d.getByRole("heading")).toHaveText("No warning signs found.");
     await d.getByLabel("pondiet.example").check();
-    await expect(d).toContainText("Letters in the address are swapped");
+    await expect(d).toContainText("one letter away from Pondlet");
     await page.keyboard.press("Escape");
     await expect(d).toBeHidden();
   });
@@ -42,7 +42,7 @@ for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => 
     const i = page.getByLabel("Link to check");
     const ask = async (u: string) => { await i.fill(u); await i.press("Enter"); };
     await ask("https://instagram.com.account-help.example/login");
-    await expect(page.locator("#link")).toContainText("The address uses the name Instagram");
+    await expect(page.locator("#link")).toContainText("Uses the name Instagram");
     await expect(page.locator("#link")).toContainText("We haven’t seen the page.");
     await ask("https://www.instagram.com/");
     await expect(page.locator("#link")).toContainText("No warning signs found in the address.");

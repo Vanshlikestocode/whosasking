@@ -22,7 +22,7 @@ export function Hero() {
   const [dark, setDark] = useState(false);
   const [gone, setGone] = useState(false);
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const real = useRef(false);
+  const real = useRef(false), closed = useRef(false);
   const run = useCallback(async (i: number) => {
     const { judge } = await import("./fake.ts");
     setPick(i);
@@ -74,8 +74,8 @@ export function Hero() {
     addEventListener("scroll", onScroll, { passive: true });
     return () => { dead = true; clearInterval(t); removeEventListener("scroll", onScroll); stage.current?.dispose(); stage.current = null; };
   }, [run]);
-  useEffect(() => { if (v) panel.current?.focus({ preventScroll: true }); }, [v === null]); // eslint-disable-line react-hooks/exhaustive-deps
-  const close = () => { setV(null); setPick(0); stage.current?.setPage(HOSTS[0], NOTES[0], FAKE); stage.current?.setCaught(false); start.current?.focus({ preventScroll: true }); };
+  useEffect(() => { if (v) panel.current?.focus({ preventScroll: true }); else if (closed.current) { closed.current = false; start.current?.focus({ preventScroll: true }); } }, [v === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const close = () => { setV(null); setPick(0); stage.current?.setPage(HOSTS[0], NOTES[0], FAKE); stage.current?.setCaught(false); closed.current = true; };
   const stop = v?.level === "stop";
   return (
     <>
