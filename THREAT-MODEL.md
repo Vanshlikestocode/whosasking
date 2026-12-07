@@ -21,3 +21,5 @@
 | Wrongly accusing a real business | High threshold; wording is "we don't trust who's asking" unless imitation is clear; nothing is published about any site | A stopped customer is still a cost to them |
 
 **Safety while building.** No live phishing page was opened. Research pages were parsed as text by a parser that loads nothing and runs no script, kept only as extracted facts outside the repo, and the originals deleted.
+
+**Evasion test** (`tests/engine.test.ts`, one convincing fake changed nine ways). Eight were still stopped: orders to the AI, hidden wholesome text, invisible letters, look-alike letters, name as a picture, password box dressed as text, form wired by script, links copied from the real site. **One got through:** a fake that repeats its own address's name all over the page as though it were a small company's. Stopping that would also stop real small companies.
