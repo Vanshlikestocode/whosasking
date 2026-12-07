@@ -42,7 +42,7 @@ const siteFrom = (href: string, base: string) => {
   }
 };
 
-const PASSWORD = /pass(?:w(?:or)?d|code|phrase)?\b|passwor[dt]|contrase|\bclave\b|senha|mot de passe|motdepasse|wachtwoord|парол|密码|密碼|パスワード|暗証|비밀번호|parola|\bşifre|\bsifre|hasło|\bhaslo|heslo|lösenord|adgangskode|kodeord|salasana|jelszó|κωδικ|كلمة (?:ال)?(?:مرور|سر)|סיסמ|पासवर्ड|รหัสผ่าน|mật khẩu|kata sandi/i;
+const PASSWORD = /pass(?:w(?:or)?d|code|phrase)?\b|passwor[dt]|contrase|\bclave\b|senha|mot de passe|motdepasse|wachtwoord|парол|密码|密碼|パスワード|暗証|비밀번호|parola|şifre|\bsifre|hasło|\bhaslo|heslo|lösenord|adgangskode|kodeord|salasana|jelszó|κωδικ|كلمة (?:ال)?(?:مرور|سر)|סיסמ|पासवर्ड|รหัสผ่าน|mật khẩu|kata sandi/i;
 const CARD = /\bcc-?(?:number|num|csc|exp)|card.?(?:number|num\b|no\b)|\bcvv2?\b|\bcvc2?\b|security code on|tarjeta|numéro de carte|kartennummer|カード番号|número do cart|karta numar|kart numara|номер карт|卡号|카드번호|expir(?:y|ation) date/i;
 const CODE = /one-time-code|\botp\b|\b2fa\b|\bmfa\b|\btotp\b|verification.?code|security.?code|sms.?code|auth(?:entication|enticator)?.?code|confirmation.?code|código de (?:verif|segur)|code de (?:vérif|sécur)|bestätigungscode|认证码|驗證碼|验证码|認証コード|인증번호|код подтвержд|\bpin\b|pin.?code/i;
 const SEED = /seed.?phrase|recovery.?phrase|secret.?(?:recovery|phrase)|mnemonic|private.?key|\b(?:12|24)[ -]?word/i;

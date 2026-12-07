@@ -2,23 +2,23 @@ import * as T from "three";
 import { BOX, PAGE, drawBack, drawInk, drawPage, drawWood } from "./art.ts";
 
 const PW = 3, PH = (PW * PAGE.H) / PAGE.W, MID = PH / 2 + 0.28;
-const DAY = new T.Color("#f7e52b"), NIGHT = new T.Color("#1b0a44");
+const DAY = new T.Color("#ffee22"), NIGHT = new T.Color("#1b0a44");
 export type Hooks = { onBox: () => void; onHover: (over: boolean) => void };
 type Key = { p: [number, number, number]; t: [number, number, number]; turn: number; night: number };
 // p = camera, t = what it looks at, both measured from the set piece
 const WIDE: Key[] = [
   { p: [-1.9, 2.7, 9.4], t: [-1.95, 2.2, 0], turn: -0.3, night: 0 },
-  { p: [1.9, 3.1, 5], t: [1.15, 3.1, 0], turn: 0.12, night: 1 },
-  { p: [0.9, 4.35, 3], t: [0.75, 4.0, 0], turn: -0.12, night: 1 },
-  { p: [2.7, 2.5, 6.6], t: [1.3, 1.75, 0], turn: Math.PI - 0.5, night: 0.85 },
-  { p: [0, 4.2, 15], t: [0, 3, 0], turn: Math.PI * 2 - 0.3, night: 0 },
+  { p: [-1.1, 3.0, 5.9], t: [-1.15, 2.95, 0], turn: -0.16, night: 1 },
+  { p: [-0.95, 3.75, 4.7], t: [-1.0, 3.65, 0], turn: -0.1, night: 1 },
+  { p: [-0.5, 2.5, 8.6], t: [-0.9, 1.9, 0], turn: Math.PI - 0.5, night: 1 },
+  { p: [-2.6, 3.2, 11], t: [-2.4, 2.3, 0], turn: Math.PI * 2 - 0.3, night: 0 },
 ];
 const TALL: Key[] = [
   { p: [0, 3.6, 13.6], t: [0, 3.5, 0], turn: -0.26, night: 0 },
-  { p: [0, 2.6, 8], t: [0, 2.2, 0], turn: 0.1, night: 1 },
-  { p: [0.2, 3.6, 7], t: [0.1, 3.1, 0], turn: -0.1, night: 1 },
-  { p: [0.4, 2.5, 11], t: [0.2, 1.2, 0], turn: Math.PI - 0.45, night: 0.85 },
-  { p: [0, 4.2, 19], t: [0, 3, 0], turn: Math.PI * 2 - 0.3, night: 0 },
+  { p: [0, 3.4, 10], t: [0, 3.3, 0], turn: -0.1, night: 1 },
+  { p: [0, 4.4, 8.4], t: [0, 4.3, 0], turn: -0.08, night: 1 },
+  { p: [0.4, 3.5, 13], t: [0.3, 3.1, 0], turn: Math.PI - 0.45, night: 1 },
+  { p: [0, 4.2, 16], t: [0, 4.1, 0], turn: Math.PI * 2 - 0.3, night: 0 },
 ];
 const tex = (c: HTMLCanvasElement) => {
   const t = new T.CanvasTexture(c);
@@ -37,9 +37,9 @@ export class Stage {
   private back: T.MeshBasicMaterial;
   private cable: T.ShaderMaterial;
   private key = new T.DirectionalLight("#fff6df", 3.1);
-  private hemi = new T.HemisphereLight("#fff9d8", "#d8b020", 1.5);
+  private hemi = new T.HemisphereLight("#fff9d8", "#fff06a", 1.5);
   private lamp = new T.PointLight("#7a3cff", 0, 9, 1.6);
-  private work = new T.SpotLight("#b18bff", 0, 20, 0.7, 0.8, 1.2);
+  private work = new T.SpotLight("#cbbcff", 0, 20, 0.7, 0.8, 1.2);
   private ray = new T.Raycaster();
   private ptr = new T.Vector2(0.3, 0.1);
   private hit: T.Mesh;
@@ -88,7 +88,7 @@ export class Stage {
       p.setXYZ(i, p.getX(i), y, z);
     }
     g.computeVertexNormals();
-    this.cyc = new T.MeshStandardMaterial({ color: DAY, roughness: 0.95, side: T.DoubleSide });
+    this.cyc = new T.MeshStandardMaterial({ color: DAY, roughness: 0.95, side: T.DoubleSide, toneMapped: false });
     const sweep = new T.Mesh(g, this.cyc);
     sweep.receiveShadow = true;
     s.add(sweep);
@@ -291,7 +291,7 @@ export class Stage {
     const goTurn = this.caught && hero ? Math.PI - 0.42 : k.turn + (hero ? Math.sin(t * 0.6) * 0.025 : 0);
     if (this.still) this.turn = goTurn;
     else { this.vt += ((goTurn - this.turn) * 34 - this.vt * 7.4) * dt; this.turn += this.vt * dt; }
-    this.night += ((this.caught && hero ? 0.92 : k.night) - this.night) * ease(6);
+    this.night += ((this.caught && hero ? 1 : k.night) - this.night) * ease(6);
     const u = this.page.uniforms;
     u.uFlash.value *= this.still ? 0 : Math.exp(-dt * 4);
     this.set.rotation.y = this.turn;
@@ -312,12 +312,17 @@ export class Stage {
     u.uT.value = t;
     this.cable.uniforms.uT.value = t;
     this.cable.uniforms.uOn.value = this.night;
-    this.cyc.color.copy(DAY).lerp(NIGHT, this.night);
-    this.key.intensity = 3.1 - this.night * 2.75;
+    // cross over through dark, so yellow never turns to mud on the way to violet
+    const n = this.night;
+    if (n < 0.5) this.cyc.color.copy(DAY).lerp(NIGHT, n * n * 4 * 0.75).lerp(NIGHT, n > 0.35 ? (n - 0.35) * 6 : 0);
+    else this.cyc.color.copy(NIGHT);
+    this.cyc.emissive.copy(this.cyc.color);
+    this.cyc.emissiveIntensity = 0.3;
+    this.key.intensity = 2.5 - this.night * 2.35;
     this.hemi.intensity = 1.5 - this.night * 1.22;
     this.hemi.color.set("#fff9d8").lerp(new T.Color("#8b5cff"), this.night);
-    this.hemi.groundColor.set("#d8b020").lerp(new T.Color("#2a0f66"), this.night);
-    this.work.intensity = this.night * 190;
+    this.hemi.groundColor.set("#fff06a").lerp(new T.Color("#2a0f66"), this.night);
+    this.work.intensity = this.night * 120;
     this.work.target.position.set(0, 1.6, 0);
     this.work.position.set(this.tall ? 1.5 : 2.6, 4.6, 5);
     const lp = this.hit.localToWorld(new T.Vector3((u.uLamp.value.x - 0.5) * PW, (u.uLamp.value.y - 0.5) * PH, 1));

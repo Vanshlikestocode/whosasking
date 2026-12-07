@@ -35,9 +35,14 @@ export function Hero() {
       if (!el) return;
       const acts = [...el.children] as HTMLElement[], y = scrollY;
       let x = 0;
+      // each act holds still through its middle and hands over at its edges
       for (const [i, a] of acts.entries()) {
-        const s = a.offsetTop + (i === 0 ? 0 : innerHeight * 0.1), n = acts[i + 1]?.offsetTop;
-        if (y >= s) x = i + (n ? Math.min(1, Math.max(0, (y - s - (n - s) * 0.35) / ((n - s) * 0.65))) : 0);
+        const f = (y - a.offsetTop) / (a.offsetHeight - (i === acts.length - 1 ? innerHeight : 0));
+        if (f >= 0) x = i + Math.max(0, Math.min(1, (f - 0.55) / 0.45));
+        const g = (y - a.offsetTop) / innerHeight, end = a.offsetHeight / innerHeight;
+        const show = (i === 0 ? 1 : Math.min(1, Math.max(0, (g + 0.1) / 0.25))) * (i === acts.length - 1 ? 1 : Math.min(1, Math.max(0, (end - 0.62 - g) / 0.2)));
+        (a.firstElementChild as HTMLElement).style.cssText = `opacity:${show};transform:translateY(${(1 - show) * 24}px);pointer-events:none`;
+        (a.firstElementChild as HTMLElement).inert = show < 0.05;
       }
       stage.current?.scroll(x);
       const past = y > el.offsetHeight - 60;
@@ -85,13 +90,13 @@ export function Hero() {
         </div>
       )}
       <div className="story" ref={story} id="top">
-        <section className="act"><div style={{ visibility: v ? "hidden" : undefined }}>
+        <section className="act" style={{ visibility: v ? "hidden" : undefined }}><div>
           <h1>Who’s asking for your password?</h1>
           <p>This page is a fake. Go to type in it and see what happens.</p>
           <div className="cta"><Magnet padding={60} magnetStrength={5}><button ref={start} className="btn" onClick={() => run.current(0)}>Click the password box</button></Magnet><a className="btn line" href="#link">Check a link</a></div>
         </div></section>
         <section className="act night"><div><h2>First, who does it say it is?</h2><p>It reads the name, the words and the boxes, the way you do. All on your own device.</p></div></section>
-        <section className="act night"><div><h2>Then, who is it really?</h2><p>The address can’t lie. One swapped letter is easy for you to miss.</p></div></section>
+        <section className="act night"><div><h2>Then, who is it really?</h2><p>The logo is easy to copy. The address is much harder, and one swapped letter is easy to miss.</p></div></section>
         <section className="act night"><div><h2>And where would your password go?</h2><p>If the story doesn’t add up, it stops you before the first letter.</p></div></section>
         <section className="act"><div><h2>Then it takes you to the real one.</h2><p>One tap. And when nothing looks wrong, you won’t hear from it.</p></div></section>
       </div>

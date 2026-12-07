@@ -1,5 +1,53 @@
 import { Hero } from "../site/Hero.tsx";
+import { Jumpy } from "../site/Jumpy.tsx";
 import { Links } from "../site/Links.tsx";
+import { Foot } from "../site/Foot.tsx";
+import R from "../results.json";
+const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 export default function Home() {
-  return <main><Hero /><div className="rest"><Links /></div></main>;
+  return (
+    <>
+      <a className="skip" href="#link">Skip to the link checker</a>
+      <main>
+        <Hero />
+        <div className="rest">
+          <Links />
+          <section className="sec can" id="results">
+            <h2>{pc(R.caught)} of brand-new fakes, caught.</h2>
+            <p className="lead">Tested on {R.n.fakes.toLocaleString("en")} fake pages collected after everything it learned from. Address rules alone, kept just as quiet, caught {pc(R.address)}.</p>
+            <Jumpy />
+            <div className="scroll" tabIndex={0} role="region" aria-label="Test results"><table>
+              <thead><tr><th scope="col">What we measured</th><th scope="col">Result</th><th scope="col">Pages</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Real sign-in pages wrongly stopped</th><td>{pc(R.wrong, 2)}</td><td>{R.n.real.toLocaleString("en")}</td></tr>
+                <tr><th scope="row">Same, on sign-in pages we opened ourselves this week</th><td>{pc(R.crawlWrong, 2)}</td><td>{R.n.crawl.toLocaleString("en")}</td></tr>
+                <tr><th scope="row">Fakes caught</th><td>{pc(R.caught, 1)}</td><td>{R.n.fakes.toLocaleString("en")}</td></tr>
+                <tr><th scope="row">Fakes of brands it never trained on</th><td>{pc(R.caughtNew, 1)}</td><td>{R.n.fakesNew.toLocaleString("en")}</td></tr>
+                <tr><th scope="row">Time to decide, 19 times out of 20</th><td>{R.ms95} ms</td><td>{R.n.timed.toLocaleString("en")}</td></tr>
+              </tbody>
+            </table></div>
+            <p style={{ marginTop: 26 }}><a href="/results">How we tested, and what it misses</a></p>
+          </section>
+          <section className="sec ply" id="limits">
+            <h2>What it won’t catch.</h2>
+            <div className="grid2" style={{ marginTop: 40 }}>
+              <p className="lead" style={{ margin: 0 }}>About {Math.round((1 - R.caught) * 100)} in 100 fake sign-in pages still get past it. It never says a page is safe. At best it says it found no warning signs.</p>
+              <div><p>It sees pages in Chrome on a computer. It can’t see inside your phone’s apps, and a website can’t either.</p><p style={{ marginTop: 14 }}>Planned: Android and iPhone, fake downloads, and fake “open source AI” tools.</p></div>
+            </div>
+          </section>
+          <section className="sec uv" id="price">
+            <h2>Not being robbed is free.</h2>
+            <p className="lead">Every warning, for everyone, always. Families and teams pay for looking after other people.</p>
+            <div className="plans">
+              <div className="plan a"><h3>You</h3><p className="price">$0</p><p>All warnings, the link checker and the recovery guide.</p><p>No account. Nothing you type is read, and no history is kept.</p><p><strong>In testing. Not in the Chrome Web Store yet.</strong></p></div>
+              <div className="plan b"><h3>Family</h3><p className="price">$29<span style={{ fontSize: 20 }}> a year</span></p><p>Planned. Up to six people. Get told when Mum’s computer stops a fake, and help from yours.</p></div>
+              <div className="plan b"><h3>Small team</h3><p className="price">$2<span style={{ fontSize: 20 }}> a person a month</span></p><p>Planned. Your own sign-in pages recognised, and no one gets past a warning alone.</p></div>
+            </div>
+            <p style={{ marginTop: 40 }}><a className="btn line" style={{ color: "#fff" }} href="/guide">I already typed my password</a></p>
+          </section>
+        </div>
+      </main>
+      <Foot />
+    </>
+  );
 }

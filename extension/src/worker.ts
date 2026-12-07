@@ -1,7 +1,11 @@
 // Runs the model. Nothing leaves the device: this file makes no network request.
 import { siteOf, type Facts } from "../../src/engine/extract.ts";
 import { assess } from "../../src/engine/verdict.ts";
+import { learnBrand } from "../../src/engine/features.ts";
 import { hashPin, read } from "./store.ts";
+
+declare const TEST: boolean;
+if (TEST) learnBrand("Pondlet", "pondlet", "pondlet.test", "https://pondlet.test/");
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   (async () => {

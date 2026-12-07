@@ -12,10 +12,10 @@ const SOCIAL = /(?:log ?in|sign ?(?:in|up)|continue|connect|register|entrar|anme
 const FOOT = /google|facebook|x|linkedin|instagram|youtube|tiktok|pinterest|whatsapp|apple|telegram|twitter|discord|github|reddit|line|paypal|visa|mastercard|american express|threads|meta|microsoft/i;
 
 /** Official for this brand, unless strangers can publish on that host. */
-export const isOfficial = (b: Brand, f: Pick<Facts, "site" | "host">) => b.sites.has(f.site) && !OPEN_HOST.test(f.host);
+export const isOfficial = (b: Brand, f: Pick<Facts, "site" | "host">) => (b.sites.has(f.site) || b.sites.has(f.host.replace(/^www\./, "")) || (b.sites.has("gov.uk") && f.host.endsWith(".gov.uk"))) && !OPEN_HOST.test(f.host);
 const OFFICIAL = new Map<string, Brand>();
 for (const b of BRANDS) for (const s of b.sites) if (!OFFICIAL.has(s)) OFFICIAL.set(s, b);
-export const officialBrand = (f: Pick<Facts, "site" | "host">) => (OPEN_HOST.test(f.host) ? undefined : OFFICIAL.get(f.site));
+export const officialBrand = (f: Pick<Facts, "site" | "host">) => (OPEN_HOST.test(f.host) ? undefined : (OFFICIAL.get(f.site) ?? OFFICIAL.get(f.host.replace(/^www\./, ""))));
 
 /** For the website's invented demo brand. */
 export function learnBrand(name: string, word: string, site: string, go: string) {

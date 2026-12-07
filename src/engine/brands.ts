@@ -51,7 +51,7 @@ Canva|canva|canva.com,canva.site|https://www.canva.com/login
 GitHub|github|github.com,githubusercontent.com,github.dev,githubassets.com,githubstatus.com|https://github.com/login
 OpenAI|openai,chatgpt|openai.com,chatgpt.com,oaistatic.com|https://chatgpt.com/
 Claude|claude ai,anthropic|claude.ai,anthropic.com,claude.com|https://claude.ai/
-Salesforce|salesforce|salesforce.com,force.com,salesforce-sites.com,my.site.com,exacttarget.com|https://login.salesforce.com/
+Salesforce|salesforce|salesforce.com,force.com,salesforce-sites.com,exacttarget.com|https://login.salesforce.com/
 Okta|okta|okta.com,oktapreview.com,okta-emea.com,oktacdn.com|https://www.okta.com/login/
 Intuit|intuit,quickbooks,turbotax,mailchimp|intuit.com,quickbooks.com,turbotax.com,mailchimp.com|https://accounts.intuit.com/
 DocHub|dochub|dochub.com|https://dochub.com/
@@ -75,7 +75,7 @@ PlayStation|playstation,psn|playstation.com,sony.com,sonyentertainmentnetwork.co
 Nintendo|nintendo|nintendo.com,nintendo.net,nintendo.co.jp|https://accounts.nintendo.com/
 EA|electronic arts|ea.com|https://www.ea.com/
 Riot Games|riot games,league of legends,valorant|riotgames.com,leagueoflegends.com,playvalorant.com|https://account.riotgames.com/
-Garena|garena,free fire|garena.com,garena.sg,ff.garena.com|https://account.garena.com/
+Garena|garena,free fire|garena.com,garena.sg|https://account.garena.com/
 PUBG Mobile|pubg mobile|pubgmobile.com,midasbuy.com|https://www.pubgmobile.com/
 PayPal|paypal|paypal.com,paypal.me,paypalobjects.com,braintreepayments.com|https://www.paypal.com/signin
 Venmo|venmo|venmo.com|https://venmo.com/
@@ -131,7 +131,7 @@ UniCredit|unicredit|unicredit.it,unicreditgroup.eu,unicredit.de,unicreditbank.cz
 Poste Italiane|poste italiane,posteitaliane,postepay|poste.it,posteitaliane.it,postepay.it|https://www.poste.it/
 Nubank|nubank|nubank.com.br,nu.com.mx,nubank.com|https://nubank.com.br/
 Itaú|banco itaú,banco itau|itau.com.br,itau.com,itau.cl|https://www.itau.com.br/
-Bradesco|bradesco|bradesco.com.br,bradesco|https://banco.bradesco/
+Bradesco|bradesco|bradesco.com.br,banco.bradesco|https://banco.bradesco/
 Banco do Brasil|banco do brasil|bb.com.br|https://www.bb.com.br/
 Caixa|caixa econômica,caixa economica|caixa.gov.br|https://www.caixa.gov.br/
 Sicoob|sicoob|sicoob.com.br|https://www.sicoob.com.br/
@@ -161,7 +161,7 @@ SBI Securities|sbi証券,sbi securities|sbisec.co.jp,sbi.co.jp|https://www.sbise
 Rakuten|rakuten,楽天|rakuten.co.jp,rakuten.com,rakuten-card.co.jp,rakuten-sec.co.jp,rakuten-bank.co.jp,rakuten.ne.jp|https://www.rakuten.co.jp/
 JCB|jcbカード,my jcb,myjcb|jcb.co.jp,jcb.jp|https://www.jcb.co.jp/
 Saison Card|セゾンカード|saisoncard.co.jp|https://www.saisoncard.co.jp/
-NTT Docomo|d account,dアカウント,docomo|docomo.ne.jp,docomo.com,nttdocomo.co.jp,smt.docomo.ne.jp|https://www.docomo.ne.jp/
+NTT Docomo|d account,dアカウント,docomo|docomo.ne.jp,docomo.com,nttdocomo.co.jp|https://www.docomo.ne.jp/
 Mercari|mercari,メルカリ|mercari.com,mercari.jp|https://jp.mercari.com/
 JR East|えきねっと,eki-net|eki-net.com,jreast.co.jp|https://www.eki-net.com/
 Coinbase|coinbase|coinbase.com|https://login.coinbase.com/
@@ -234,8 +234,8 @@ Rogers|rogers communications|rogers.com|https://www.rogers.com/
 IRS|internal revenue service|irs.gov|https://www.irs.gov/
 Social Security|social security administration|ssa.gov|https://www.ssa.gov/
 HMRC|hmrc,hm revenue|www.gov.uk,gov.uk|https://www.gov.uk/
-NHS|nhs login|nhs.uk|https://www.nhs.uk/
-GOV.UK|gov.uk|gov.uk|https://www.gov.uk/
+NHS|nhs login|nhs.uk,www.nhs.uk|https://www.nhs.uk/
+GOV.UK|gov.uk|gov.uk,www.gov.uk|https://www.gov.uk/
 myGov|mygov,australian taxation office|my.gov.au,ato.gov.au,australia.gov.au,servicesaustralia.gov.au|https://my.gov.au/
 Service Canada|service canada,canada revenue agency|canada.ca,cra-arc.gc.ca|https://www.canada.ca/
 Ameli|ameli,assurance maladie|ameli.fr|https://www.ameli.fr/
