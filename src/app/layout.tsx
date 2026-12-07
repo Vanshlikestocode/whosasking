@@ -5,8 +5,8 @@ const display = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--displ
 const body = Instrument_Sans({ subsets: ["latin"], variable: "--body" });
 const stencil = Big_Shoulders_Stencil({ subsets: ["latin"], weight: ["800"], variable: "--stencil" });
 export const metadata: Metadata = {
-  title: "Whosasking: stops you typing into fake login pages",
-  description: "A browser extension that reads the page before you type, on your device, and steps in when it isn't who it says it is.",
+  title: "Whosasking: a warning before you type into a fake login page",
+  description: "A browser extension that reads the page before you type, on your device, and steps in when it spots a fake.",
 };
 export const viewport: Viewport = { themeColor: "#f7e52b" };
 export default function Layout({ children }: { children: React.ReactNode }) {

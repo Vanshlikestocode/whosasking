@@ -138,7 +138,7 @@ test("keyboard focus always comes back to the warning", async () => {
   await p.keyboard.press("Tab");
   expect(await p.evaluate(() => document.activeElement?.hasAttribute("data-whosasking"))).toBe(true);
 });
-for (const k of ["hidden80", "clobber", "clobberdoc", "closed", "churn", "write", "search", "inert", "frame"]) test(`a page can't switch it off: ${k}`, async () => {
+for (const k of ["hidden80", "clobber", "clobberdoc", "closed", "churn", "write", "search", "inert", "frame", "move", "cover", "modal"]) test(`a page can't switch it off: ${k}`, async () => {
   const p = await open(`${k}.pondlet-help.test/`);
   await expect.poll(async () => (await Promise.all(p.frames().map((f) => f.locator("[data-whosasking]").count().catch(() => 0)))).reduce((a, b) => a + b, 0), { timeout: 12000 }).toBeGreaterThan(0);
   if (k === "inert") { expect(await says(p)).toContain("button:Go to the real Pondlet"); await p.keyboard.press("Enter"); await p.waitForURL("https://pondlet.test/"); }
@@ -148,6 +148,40 @@ test("a form on a genuine google.com address that asks for a password", async ()
   await warned(p);
   expect(await says(p)).toContain("Anyone can make one");
   await quiet(await open("docs.google.com/forms/d/e/ok/viewform"));
+});
+test("a covered warning can't be clicked into trust", async () => {
+  const p = await open("cover.pondlet-help.test/");
+  await warned(p);
+  const w = p.viewportSize()!;
+  for (let y = 40; y < w.height; y += 22) { if (p.url().includes("cover")) await p.mouse.click(w.width / 2, y).catch(() => {}); }
+  await p.waitForTimeout(800);
+  expect(await ctx.serviceWorkers()[0].evaluate(async () => (await chrome.storage.local.get({ trusted: [] })).trusted)).toEqual([]);
+});
+test("a page can be left even when the site has its own pop-up open", async () => {
+  const p = await open("modal.pondlet-help.test/");
+  await warned(p);
+  await expect.poll(() => says(p)).toContain("button:I know this site");
+  await p.keyboard.press("Enter");
+  await p.waitForURL("https://pondlet.test/");
+});
+test("the menu doesn't reassure: no 'safe', no 'nothing secret'", async () => {
+  const id = ctx.serviceWorkers()[0].url().split("/")[2];
+  const pop = await ctx.newPage();
+  for (const f of ["popup.html", "popup.js", "trust.html", "trust.js", "page.js"]) { const t = await (await pop.goto(`chrome-extension://${id}/${f}`))!.text(); expect(t, f).not.toMatch(/this (?:page|site) is safe|nothing secret|you're safe|is secure/i); }
+});
+test("opening a stopped link anyway really opens it", async () => {
+  const p = await open("links.test/");
+  await p.click("#bad");
+  await warned(p);
+  for (let i = 0; i < 2; i++) await p.keyboard.press("Tab");
+  await p.keyboard.press("Enter");
+  await p.waitForURL("https://www.paypa1.test/x");
+});
+test("what people type and where they go isn't kept", async () => {
+  const p = await open("pondlet.test/");
+  await p.fill("#p", "hunter2");
+  await p.waitForTimeout(1500);
+  expect(await ctx.serviceWorkers()[0].evaluate(async () => Object.keys(await chrome.storage.local.get(null)))).toEqual([]);
 });
 test("a link with swapped letters isn't opened", async () => {
   const p = await open("links.test/");

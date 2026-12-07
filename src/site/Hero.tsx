@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Verdict } from "../engine/verdict.ts";
+import R from "../results.json";
 import Magnet from "./reactbits/Magnet.tsx";
 import type { Stage } from "./scene.ts";
 
@@ -14,6 +15,7 @@ const HOSTS = ["pondlet.account-check.example", "pondiet.example", "pondlet.exam
 const FAKE = ["Fake.", "Says it's Pondlet.", `Lives at ${HOSTS[0]}`, "Password goes to night-post.example"];
 const REAL = ["Back.", "No warning signs found."];
 
+const missed = Math.round((1 - R.caught) * 100);
 export function Hero() {
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLDivElement>(null), story = useRef<HTMLDivElement>(null), start = useRef<HTMLButtonElement>(null);
   const [v, setV] = useState<Verdict | null>(null);
@@ -87,7 +89,7 @@ export function Hero() {
         <div className="verdict" role="dialog" aria-labelledby="vt" ref={panel} tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && close()}>
           <div aria-live="polite">
             <h2 id="vt">{v.level !== "stop" ? "No warning signs found." : v.brand ? `This looks like ${v.brand}, but it isn't.` : "We don't trust who's asking."}</h2>
-            <p className="sub">{stop ? "Don't type here." : "Same page, its own address. We stay out of the way."}</p>
+            <p className="sub">{stop ? "Don't type here." : "Same page, its own address. But finding nothing isn't proof."}</p>
             {v.level === "stop" && <ul key={pick}>{v.reasons.map((r, i) => <li key={r.key} style={{ animationDelay: `${0.25 + i * 0.09}s` }}>{r.text}</li>)}</ul>}
           </div>
           <fieldset className="addr"><legend>Same page, different address</legend>{HOSTS.map((h, i) => <label key={h}><input type="radio" name="host" checked={pick === i} onChange={() => run(i)} />{h}</label>)}</fieldset>
@@ -103,8 +105,8 @@ export function Hero() {
         </div></section>
         <section className="act night"><div><h2>First, who does it say it is?</h2><p>It reads the name, the words and the boxes, the way you do. All on your own device.</p></div></section>
         <section className="act night"><div><h2>Then, who is it really?</h2><p>The logo is easy to copy. The address is much harder, and one swapped letter is easy to miss.</p></div></section>
-        <section className="act night"><div><h2>And where would your password go?</h2><p>If the story doesn’t add up, it stops you before the first letter.</p></div></section>
-        <section className="act"><div><h2>Then it takes you to the real one.</h2><p>One tap. And when nothing looks wrong, you won’t hear from it.</p></div></section>
+        <section className="act night"><div><h2>And where would your password go?</h2><p>When it sees that the story doesn’t add up, it stops you before the first letter.</p></div></section>
+        <section className="act"><div><h2>Then it takes you to the real one.</h2><p>One tap. It won’t catch every fake, though: about {missed} in 100 still get past it, so silence never means a page is real.</p></div></section>
       </div>
     </>
   );

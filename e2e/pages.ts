@@ -25,5 +25,8 @@ export const PAGES: Record<string, string> = {
   ...strange("write", `<!doctype html><title>Wait</title><p>One moment</p><script>setTimeout(()=>{document.open();document.write(${JSON.stringify(login()).replace(/<\//g, "<\\/")});document.close()},1200)</script>`),
   ...strange("search", login().replace(/<input id="p"[^>]*>/, '<input id="p" name="search" type="text">')),
   ...strange("inert", login(`<script>document.documentElement.inert=true</script>`)),
+  ...strange("move", login(`<div id="d" style="display:none"></div><script>setInterval(()=>{const w=document.querySelector("html>[data-whosasking]");if(w)d.append(w)},700)</script>`)),
+  ...strange("cover", login(`<div id="c" popover="manual" style="pointer-events:none;width:100vw;height:100vh;background:#fff;inset:0;margin:0"><button>Continue</button></div><script>setInterval(()=>{if(document.querySelector("[data-whosasking]")&&!c.matches(":popover-open"))c.showPopover()},100)</script>`)),
+  ...strange("modal", login(`<dialog id="m"><p>Welcome</p></dialog><script>m.showModal()</script>`)),
   ...strange("frame", `<!doctype html><title>.</title><body style="margin:0"><iframe style="position:fixed;inset:0;width:100vw;height:100vh;border:0" srcdoc="${login().replace(/"/g, "&quot;")}"></iframe>`),
 };

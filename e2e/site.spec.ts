@@ -64,6 +64,13 @@ for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => 
     await axe(page);
   });
 });
+test("the site says what it misses, and that silence proves nothing", async ({ page }) => {
+  await page.goto("/");
+  const t = (await page.locator("main").textContent())!;
+  expect(t).toContain("silence never means a page is real");
+  expect(t).toMatch(/It missed \d+/);
+  expect(t.replace("It never says a page is safe", "")).not.toMatch(/\bsafe\b|fully protected|100%/i);
+});
 test("reduced motion holds still", async ({ browser }) => {
   const p = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await p.goto("http://127.0.0.1:4291/");

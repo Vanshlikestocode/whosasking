@@ -35,6 +35,8 @@ describe("what the review broke", () => {
   it("a trailing dot or a rented host doesn't make it official", () => { for (const h of ["sites.google.com.", "evil.eastus.cloudapp.azure.com", "acme.my.salesforce-sites.com"]) { const v = assess(facts(login(), `https://${h}/`)); expect(v.level === "quiet" && v.why, h).not.toBe("official"); } });
   it("never reads an editable box", () => expect(JSON.stringify(facts(`<title>x</title><h1>Notes</h1><div contenteditable><h2>my secret</h2>my secret</div><input type=password>`))).not.toContain("my secret"));
   it("finds a box behind 90 hidden ones, or named q", () => { expect(facts("<title>x</title>" + "<input type=hidden>".repeat(90) + "<input type=password>").asks).toContain("password"); expect(facts(`<title>x</title><label for=a>Password</label><input id=a name=q>`).asks).toContain("password"); });
+  it("hidden headings and buttons aren't read", () => { const f = extract(parseHTML(`<title>x</title><h1>Real</h1><h2 class=off>wholesome</h2><button class=off>wholesome</button><input type=password>`).document as unknown as Document, "https://a.test/", (e) => !e.classList.contains("off")); expect(f.heads + f.buttons + f.text).not.toContain("wholesome"); });
+  it("a link with git@ in it isn't a decoy", () => expect(checkLink("git@github.com")?.notes ?? []).not.toContainEqual(expect.objectContaining({ key: "at" })));
   it("a link to http://constructor/ is just a link", () => expect(Number.isFinite(score(facts(login('<a href="http://constructor/">x</a>'))))).toBe(true));
 });
 describe("addresses", () => {

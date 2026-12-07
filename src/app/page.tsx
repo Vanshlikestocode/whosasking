@@ -3,6 +3,7 @@ import { Jumpy } from "../site/Jumpy.tsx";
 import { Links } from "../site/Links.tsx";
 import { Foot } from "../site/Foot.tsx";
 import R from "../results.json";
+if (R.n.fakes < 1000 && process.env.NODE_ENV === "production") throw new Error("src/results.json still holds placeholder numbers");
 const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 export default function Home() {
   return (
@@ -13,8 +14,8 @@ export default function Home() {
         <div className="rest">
           <Links />
           <section className="sec can" id="results">
-            <h2>{pc(R.caught)} of unseen fakes, caught.</h2>
-            <p className="lead">Tested on {R.n.fakes.toLocaleString("en")} fake pages collected after everything it learned from. Address rules alone, kept just as quiet, caught {pc(R.address)}.</p>
+            <h2>It caught {Math.round(R.caught * 100)} in 100 fakes. It missed {Math.round((1 - R.caught) * 100)}.</h2>
+            <p className="lead">Tested on {R.n.fakes.toLocaleString("en")} fake pages that asked for a password, card, code or sign-in, all saved after the ones it learned from. Address rules alone, kept just as quiet, caught {pc(R.address)}.</p>
             <Jumpy />
             <div className="scroll" tabIndex={0} role="region" aria-label="Test results"><table>
               <thead><tr><th scope="col">What we measured</th><th scope="col">Result</th><th scope="col">Pages</th></tr></thead>
@@ -36,8 +37,8 @@ export default function Home() {
             </div>
           </section>
           <section className="sec uv" id="price">
-            <h2>Not being robbed is free.</h2>
-            <p className="lead">Every warning, for everyone, always. Families and teams pay for looking after other people.</p>
+            <h2>Every warning is free.</h2>
+            <p className="lead">For everyone, always. Families and teams pay for looking after other people.</p>
             <div className="plans">
               <div className="plan a"><h3>You</h3><p className="price">$0</p><p>All warnings, the link checker and the recovery guide.</p><p>No account. Nothing you type is read, and no history is kept.</p><p><strong>In testing. Not in the Chrome Web Store yet.</strong></p></div>
               <div className="plan b"><h3>Family</h3><p className="price">$29<span style={{ fontSize: 20 }}> a year</span></p><p>Planned. Up to six people. Get told when Mum’s computer stops a fake, and help from yours.</p></div>
