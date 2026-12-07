@@ -49,6 +49,8 @@ for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => 
     await expect(page.locator("#link")).not.toContainText(/\bsafe\b/i);
     for (const bad of ["javascript:alert(1)", "<img src=x onerror=alert(1)>", "", " ", "http://[", "a".repeat(1990)]) await ask(bad);
     await expect(page.locator("#link")).toContainText(/isn’t a link|warning signs|address/);
+    await page.locator("#link").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+    await page.waitForTimeout(800); // the headline behind fades as it scrolls away
     await axe(page);
   });
   for (const u of ["/guide", "/privacy", "/results"]) test(`${u} reads well`, async ({ page }) => {

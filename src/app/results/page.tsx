@@ -10,14 +10,17 @@ export default function Page() {
     <h2>The result</h2>
     <p>It caught {pc(R.caught)} of {n(R.n.fakes)} fake pages that asked for something, and wrongly stopped {pc(R.wrong, 2)} of {n(R.n.real)} real ones. Rules that only look at the address, set to make the same number of mistakes, caught {pc(R.address)}.</p>
     <p>We wrote the pass marks before training anything. The mark that mattered most was real pages wrongly stopped.</p>
+    <h2>The marks it missed</h2>
+    <p>We wanted to beat address-only rules by 20 points. It beat them by {((R.caught - R.address) * 100).toFixed(1)}. And we wanted at most 0.5% of the sign-in pages we opened ourselves to be wrongly stopped. One of {R.n.crawl} was, STRATO’s in Germany. That’s too few pages to judge the rate by. We’ve since added STRATO’s real address, and haven’t changed the number.</p>
+    <p>This was our second test. The first caught 74.4% and wrongly stopped 0.32%, but missed the 20-point mark, so we trained a bigger model and tested it once on {n(R.n.fakes + R.n.real)} pages we had never downloaded.</p>
     <h2>Where the pages came from</h2>
     <p>The fakes and most of the real pages come from <a href="https://huggingface.co/datasets/phreshphish/phreshphish">PhreshPhish</a>, a public research set (CC BY 4.0). It learned from pages saved up to 8 September 2025. Every page in the test was saved after that. We never opened a fake; we read the saved copies as plain data.</p>
     <p>We held 18 brands out of training, including Instagram, PayPal and Netflix, to see how it does on a brand it has never seen faked. It caught {pc(R.caughtNew)} of those {n(R.n.fakesNew)}. It did know those brands’ real addresses.</p>
-    <p>We also opened {n(R.n.crawl)} genuine sign-in pages ourselves, from banks, universities, shops and small companies in many countries. It wrongly stopped {pc(R.crawlWrong, 2)}.</p>
+    <p>We also opened {n(R.n.crawl)} genuine sign-in pages ourselves, from banks, universities, shops and small companies in many countries. It wrongly stopped {Math.round(R.crawlWrong * R.n.crawl)}.</p>
     <h2>What it misses</h2>
     <ul>
       <li>About {Math.round((1 - R.caught) * 100)} in 100 fake sign-in pages.</li>
-      <li>Scam pages that don’t ask for a password, card or code, such as a fake shop or a phone number to call. It only speaks up when a page asks for something, so most fake pages in the research set never trigger a check.</li>
+      <li>Scam pages that don’t ask for a password, card or code, such as a fake shop or a phone number to call. It only speaks up when a page asks for something, so counting every fake page in the research set, it stopped about 14%.</li>
       <li>A real site that has been broken into, when the form still sends to that site.</li>
       <li>Pages drawn entirely as a picture, with no boxes the browser can see.</li>
       <li>Anything outside Chrome: phone apps, texts and calls.</li>

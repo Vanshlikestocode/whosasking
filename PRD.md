@@ -64,3 +64,19 @@ Planned, labelled so: phones, downloads, fake "open source AI" tools, family ale
 | Gain over address-only rules at the same false-alarm rate | Same | at least 20 points |
 | Delay after the page is ready, 95th percentile | Real crawl pages, this Mac / 4x slowed | 150 ms / 500 ms |
 | Extension download | zip | at most 10 MB |
+
+## Results (2026-12-08)
+Two final tests, each run once. The first missed a mark, so its pages were spent: they became tuning pages, the model grew, and the second test used six shards never downloaded before. The sign-in crawl was scored both times, so it's less independent. Full output: `research/final-1.txt`, `research/final-2.txt`.
+
+| What | Pass | First | **Published** | Met? |
+|---|---|---|---|---|
+| Real pages wrongly stopped | 0.5% | 0.32% of 9,237 | **0.34%** of 5,073 (95%: 0.21-0.54) | Yes |
+| Same, our crawl | 0.5% | 0 of 53 | **1 of 53** | **No**, and too few to say |
+| Same, every real page | 0.1% | 0.06% | **0.06%** of 28,095 | Yes |
+| Fakes caught | 70% | 74.4% of 8,365 | **75.2%** of 4,481 | Yes |
+| Brands held out of training | 60% | 75.3% | **73.0%** of 1,127 | Yes |
+| Gain over address-only | 20 points | 18.3 | **19.3** | **No** |
+| Delay, 95th percentile | 150 / 500 ms | 288 / not timed | **MS_LINE** | MS_MET |
+| Download | 10 MB | 2.3 MB | **ZIP_LINE** | Yes |
+
+Counting fakes that ask for nothing in their saved copy, it stops 14%. After the test, STRATO's real address (the one crawl mistake) was added to the brand book; the numbers were not rerun.

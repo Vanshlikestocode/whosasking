@@ -2,7 +2,7 @@
 
 A Chrome extension that checks a page before you type a password, card or code into it, and steps in if the page isn't who it says it is. Everything runs on your computer. Nothing you type is read.
 
-Not in the Chrome Web Store. Results, with what it misses: RESULTS_LINE
+Not in the Chrome Web Store. Results, with what it misses: on 4,481 unseen fake pages that asked for something, it caught 75%. It wrongly stopped 0.34% of 5,073 real ones. It missed two of its own pass marks; see [PRD.md](PRD.md). If it stays quiet, that doesn't mean a page is safe.
 
 ## Run it
 

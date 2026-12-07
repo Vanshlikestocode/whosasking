@@ -63,6 +63,7 @@ WordPress|wordpress.com|wordpress.com,wordpress.org,wp.com,automattic.com|https:
 GoDaddy|godaddy|godaddy.com,secureserver.net|https://sso.godaddy.com/
 Hostinger|hostinger|hostinger.com,hostinger.in,hostinger.co.uk|https://auth.hostinger.com/
 OVH|ovhcloud,ovh|ovh.com,ovhcloud.com,ovh.net|https://www.ovh.com/auth/
+STRATO|strato ag,strato.de|strato.de,strato-hosting.co.uk,strato.nl,strato.es|https://www.strato.de/
 IONOS|ionos,1&1|ionos.com,ionos.de,ionos.co.uk,ionos.fr,ionos.es,1and1.com|https://login.ionos.com/
 Network Solutions|network solutions|networksolutions.com,web.com|https://www.networksolutions.com/
 Roundcube|roundcube||
