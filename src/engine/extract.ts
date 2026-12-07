@@ -119,6 +119,21 @@ function labelFor(el: Element): string {
   return clean(t, 120);
 }
 
+/** Form builders put the question in a heading, not a label. Page text is ignored: Google prints "Never submit passwords" on every form. */
+export const FORM_HOST = /^docs\.google\.com$|^forms\.(?:gle|office\.com|microsoft\.com|cloud\.microsoft|monday\.com|zohopublic\.\w+)$|(?:^|\.)(?:jotform|typeform|wufoo|formstack|cognitoforms|123formbuilder|surveymonkey|tally|paperform|formsite|airtable|smartsheet)\.(?:com|so|co)$/;
+export function formAsks(questions: string): Ask[] {
+  const r = new Set<Ask>();
+  for (const q of questions.split("|")) {
+    if (q.length > 140) continue;
+    if (PASSWORD.test(q)) r.add("password");
+    if (CARD.test(q)) r.add("card");
+    if (/\botp\b|\b2fa\b|verification code|one.?time/i.test(q)) r.add("code");
+    if (SEED.test(q)) r.add("seed");
+    if (IDDOC.test(q)) r.add("id");
+  }
+  return [...r];
+}
+
 const TYPED = new Set(["hidden", "submit", "button", "checkbox", "radio", "image", "reset", "file", "range", "color"]);
 
 export function extract(doc: Document, url: string, visible?: (el: Element) => boolean): Facts {
@@ -150,14 +165,7 @@ export function extract(doc: Document, url: string, visible?: (el: Element) => b
   const heads = clean(q("h1,h2,h3,legend,[role=heading]").slice(0, 14).map((h) => h.textContent).join(" | "), 500);
   const text = body ? walk(body, 2400, visible) : "";
   if (idField && inputs <= 6 && LOGIN.test(`${title} ${heads} ${buttons} ${text.slice(0, 600)}`)) asks.add("login");
-  // Hosted form builders: the question is plain text beside an unlabelled box.
-  if (inputs && /^docs\.google\.com$|forms\.(office|microsoft)|jotform|typeform|wufoo|formstack|cognitoforms|123formbuilder|surveymonkey/.test(u.hostname)) {
-    if (PASSWORD.test(text)) asks.add("password");
-    if (CARD.test(text)) asks.add("card");
-    if (CODE.test(text)) asks.add("code");
-    if (SEED.test(text)) asks.add("seed");
-    if (IDDOC.test(text)) asks.add("id");
-  }
+  if (inputs && FORM_HOST.test(u.hostname)) for (const a of formAsks(heads + " | " + labels.join(" | "))) asks.add(a);
 
   const links: Record<string, number> = {};
   let dead = 0;
