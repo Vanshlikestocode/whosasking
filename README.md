@@ -22,3 +22,7 @@ Read [PRD.md](PRD.md), [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT-MODEL.md](THR
 - Fonts: Anybody, Instrument Sans and Big Shoulders Stencil (OFL).
 
 All rights reserved for now. Pondlet is an invented brand.
+
+## Settings
+
+Both optional, read when the site is built. `NEXT_PUBLIC_SITE_URL`: the site's address, for link previews. `NEXT_PUBLIC_REPO_URL`: this repository's address, which adds the build-it-yourself steps.

@@ -29,6 +29,36 @@ for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => 
     await page.keyboard.press("Escape");
     await expect(d).toBeHidden();
   });
+  test("nothing typed at the demo password box is kept, sent or logged", async ({ page, context }) => {
+    const logs: string[] = [], sent: string[] = [];
+    page.on("console", (m) => logs.push(m.text()));
+    page.on("request", (r) => sent.push(r.url() + (r.postData() ?? "")));
+    await page.goto("/");
+    const box = page.getByRole("button", { name: "Password box on" });
+    await box.waitFor({ timeout: 20000 });
+    await box.focus(); await page.keyboard.type("hunter2secret");
+    await box.click(); await page.keyboard.type("hunter2secret");
+    await page.evaluate(() => document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, clipboardData: Object.assign(new DataTransfer(), {}) })));
+    await page.waitForTimeout(1000);
+    expect(await page.locator("input[type=password], .story input, .verdict input:not([type=radio])").count()).toBe(0);
+    const kept = await page.evaluate(async () => JSON.stringify({ html: document.documentElement.outerHTML, fields: [...document.querySelectorAll("input")].map((i) => i.value), l: { ...localStorage }, s: { ...sessionStorage }, c: document.cookie, u: location.href, h: history.state, db: (await indexedDB.databases()).length }));
+    for (const x of [kept, logs.join(), sent.join(), JSON.stringify(await context.cookies())]) expect(x).not.toContain("hunter2secret");
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  });
+  test("a long address wraps, and no link goes nowhere", async ({ page }) => {
+    await page.goto("/");
+    for (const u of ["instagram.com.account-help-centre-verification-team.example/login", "a".repeat(60) + ".example"]) {
+      await page.getByLabel("Link to check").fill(u); await page.keyboard.press("Enter"); await page.waitForTimeout(2500);
+      const over = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".big *")].filter((e) => !e.closest(".sr-only")).flatMap((e) => [...e.getClientRects()].map((r) => r.right))) - innerWidth);
+      expect(over).toBeLessThanOrEqual(0);
+    }
+    for (const h of await page.$$eval("a[href]", (a) => a.map((x) => x.getAttribute("href")!))) {
+      if (h.startsWith("#")) expect(await page.locator(h).count(), h).toBe(1);
+      else if (h.startsWith("/")) expect((await page.request.get(h)).status(), h).toBe(200);
+    }
+    expect(await page.getByRole("button", { name: /install|add to chrome/i }).count()).toBe(0);
+    await expect(page.locator("#install")).toContainText("isn’t in the Chrome Web Store yet");
+  });
   test("works by keyboard alone", async ({ page }) => {
     await page.goto("/");
     const b = page.getByRole("button", { name: "Try the password box" });

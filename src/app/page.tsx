@@ -5,6 +5,7 @@ import { Links } from "../site/Links.tsx";
 import { Foot } from "../site/Foot.tsx";
 import R from "../results.json";
 if (R.n.fakes < 1000 && process.env.NODE_ENV === "production") throw new Error("src/results.json still holds placeholder numbers");
+const REPO = process.env.NEXT_PUBLIC_REPO_URL;
 const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 export default function Home() {
   return (
@@ -40,10 +41,14 @@ export default function Home() {
             <h2>Every warning is free.</h2>
             <p className="lead">For everyone, always. Families and teams pay for looking after other people.</p>
             <div className="plans">
-              <div className="plan a"><h3>You</h3><p className="price">$0</p><p>All warnings, the link checker and the recovery guide.</p><p>No account. Nothing you type is read, and no history is kept.</p><p><strong>In testing. Not in the Chrome Web Store yet.</strong></p></div>
+              <div className="plan a"><h3>You</h3><p className="price">$0</p><p>All warnings, the link checker and the recovery guide.</p><p>No account. Nothing you type is read, and no history is kept.</p><p><strong>Coming to the Chrome Web Store.</strong> <a href="#install">Use it before then</a></p></div>
               <div className="plan b"><h3>Family</h3><p className="price">$29<span style={{ fontSize: 20 }}> a year</span></p><p>Planned. Up to six people. Get told when Mum’s computer stops a fake, and help from yours.</p></div>
               <div className="plan b"><h3>Small team</h3><p className="price">$2<span style={{ fontSize: 20 }}> a person a month</span></p><p>Planned. Your own sign-in pages recognised, and no one gets past a warning alone.</p></div>
             </div>
+            <div id="install" className="install" tabIndex={-1}><h3>It isn’t in the Chrome Web Store yet.</h3>
+              <p>You can check links on this page now, on any phone or computer. {REPO ? <>If you’re comfortable with code, you can build the extension yourself:</> : <>The extension will follow.</>}</p>
+              {REPO && <ol><li>Get <a href={REPO}>the code</a>, and run <code>npm install</code>, then <code>npm run ext</code>.</li><li>In Chrome, open <code>chrome://extensions</code> and turn on Developer mode.</li><li>Choose Load unpacked, and pick the folder <code>dist/extension</code>.</li></ol>}
+              {REPO && <p>Installed this way, it won’t update itself.</p>}</div>
             <p style={{ marginTop: 40 }}><a className="btn line" style={{ color: "#fff" }} href="/guide">I already typed my password</a></p>
           </section>
         </div>

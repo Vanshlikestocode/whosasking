@@ -54,3 +54,6 @@ footer{background:var(--ink);color:#fff;padding:56px clamp(18px,4vw,56px);displa
 .flats b{background:radial-gradient(circle at 50% 26%,#ff5d8f 0 13%,transparent 14%),linear-gradient(#fff,#fff) 50% 56%/66% 11% no-repeat,linear-gradient(#fff,#fff) 50% 72%/66% 11% no-repeat,linear-gradient(#ff5d8f,#ff5d8f) 50% 88%/66% 9% no-repeat,#8fd9d2}.flats em{transform:rotateY(180deg);background:linear-gradient(57deg,transparent 46%,#8d5a24 46% 54%,transparent 54%),#c08c4d;box-shadow:inset 0 0 0 2px #8d5a24}
 .flats.on span:not(.miss) i{transform:rotateY(180deg)}.flats b{transition:box-shadow .4s 1.6s}.flats.on .miss b{box-shadow:0 0 0 3px var(--uv)}.flats span:hover i{transform:rotateY(150deg) scale(1.15)!important;transition-delay:0s}
 @media(max-width:900px){.flats{grid-template-columns:repeat(10,1fr)}}
+
+.big .own span:not(.sr-only){display:inline;white-space:normal;overflow-wrap:anywhere}
+.install{margin-top:64px;max-width:64ch;scroll-margin-top:60px}.install h3{font-size:clamp(26px,3vw,40px)}.install p,.install li{margin-top:12px}.install ol{padding-left:22px}code{background:rgba(255,255,255,.16);padding:.1em .35em;border-radius:6px;overflow-wrap:anywhere}

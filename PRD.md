@@ -66,7 +66,7 @@ Planned, labelled so: phones, downloads, fake "open source AI" tools, family ale
 | Extension download | zip | at most 10 MB |
 
 ## Results (2026-12-08)
-Two final tests, each run once. The first missed a mark, so its pages were spent: they became tuning pages, the model grew, and the second test used six shards never downloaded before. The sign-in crawl was scored both times, so it's less independent. Full output: `research/final-1.txt`, `research/final-2.txt`.
+Two final tests, each run once. The first missed a mark, so its pages were spent: they became tuning pages, the model grew, and the second test used six shards never downloaded before. The sign-in crawl was scored both times, so it's less independent.
 
 | What | Pass | First | **Published** | Met? |
 |---|---|---|---|---|

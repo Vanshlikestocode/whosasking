@@ -1,7 +1,7 @@
 """The one-time test: pages from later dates, never used for training or for choosing anything. Writes src/results.json.
 python final.py            -> dry run on the dev shards (safe to repeat)
 python final.py final      -> the real thing, once
-The first one (research/final-1.txt) missed a mark, so its pages became dev pages and this one uses shards untouched until then."""
+The first one missed a mark, so its pages became dev pages and this one uses shards untouched until then."""
 import torch, pickle, json, re, sys, zlib, pathlib, datetime, lightgbm as lgb
 from data import *
 FINAL = "final" in sys.argv
