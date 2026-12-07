@@ -1,11 +1,14 @@
 // Runs the model. Nothing leaves the device: this file makes no network request.
-import { siteOf, type Facts } from "../../src/engine/extract.ts";
+import { isForm, siteOf, type Facts } from "../../src/engine/extract.ts";
 import { assess } from "../../src/engine/verdict.ts";
 import { learnBrand } from "../../src/engine/features.ts";
-import { hashPin, read } from "./store.ts";
+import { read } from "./store.ts";
+import { BRANDS } from "../../src/engine/brands.ts";
 
 declare const TEST: boolean;
 if (TEST) learnBrand("Pondlet", "pondlet", "pondlet.test", "https://pondlet.test/");
+
+void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }); // web pages' processes never see the PIN or trust list
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   (async () => {
@@ -14,20 +17,21 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
       const url = sender.url && /^https?:/.test(sender.url) ? sender.url : sender.origin && sender.origin !== "null" ? sender.origin + "/" : sender.tab?.url;
       const f = m.facts as Facts;
       const s = await read();
-      const host = url ? new URL(url).hostname : f.host;
+      const host = url ? new URL(url).hostname.replace(/\.$/, "") : f.host;
       if (s.trusted.includes(siteOf(host))) return { verdict: { level: "quiet", why: "official" } };
-      return { verdict: assess({ ...f, url: url ?? f.url, host, site: siteOf(host) }, { frame: !!m.frame }), locked: !!s.pin };
+      return { verdict: assess({ ...f, url: url ?? f.url, host, site: siteOf(host) }, { frame: !!m.frame }) };
     }
-    if (m?.type === "trust") {
-      const s = await read();
-      if (s.pin && (await hashPin(String(m.pin ?? ""), s.salt)) !== s.pin) {
-        await new Promise((r) => setTimeout(r, 1200));
-        return { ok: false };
-      }
-      const site = sender.url && /^https?:/.test(sender.url) ? siteOf(new URL(sender.url).hostname) : "";
-      // Trusting one Google form must not trust every Google form.
-      if (site && !m.form) await chrome.storage.local.set({ trusted: [...new Set([...s.trusted, site])] });
-      return { ok: true };
+    const tab = sender.tab?.id;
+    if (m?.type === "trust" && tab !== undefined && sender.url) {
+      // Asked in a tab of our own: the page can't cover it, click it, or listen in on the PIN.
+      const at = /^https?:/.test(sender.url) ? sender.url : (sender.origin ?? "");
+      await chrome.tabs.create({ url: chrome.runtime.getURL("trust.html") + "?" + new URLSearchParams({ tab: String(tab), host: new URL(at).hostname, once: isForm(at) ? "1" : "" }), openerTabId: tab });
+      return {};
+    }
+    if (m?.type === "leave" && tab !== undefined) {
+      // From here a page can't bounce people back with history tricks. Only known front doors are opened.
+      await chrome.tabs.update(tab, { url: BRANDS.some((x) => x.go === m.url) ? m.url : "chrome://newtab/" });
+      return {};
     }
     if (m?.type === "guide") {
       await chrome.tabs.create({ url: chrome.runtime.getURL("guide.html") });

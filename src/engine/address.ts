@@ -21,12 +21,12 @@ export function checkLink(raw: string): LinkVerdict | null {
     return null;
   }
   if (!/^https?:$/.test(u.protocol)) return { ok: false, host: u.protocol, site: "", notes: [{ key: "scheme", text: `This isn't a web address. It starts with “${u.protocol}”, which can run code or open an app.` }] };
-  const f = { host: u.hostname, site: siteOf(u.hostname) };
+  const f = { host: u.hostname.replace(/\.$/, ""), site: siteOf(u.hostname) };
   if (!u.hostname.includes(".") && !u.hostname.startsWith("[")) return null;
   const notes: Reason[] = [];
   const own = officialBrand(f);
   const look = own ? null : lookalike(f.host, f.site);
-  if (u.username) notes.push({ key: "at", text: `Everything before the @ is a decoy. The real address is ${showHost(u.hostname)}.` });
+  if (u.username && u.username !== "git") notes.push({ key: "at", text: `Everything before the @ is a decoy. The real address is ${showHost(u.hostname)}.` });
   if (look?.how === "swap") notes.push({ key: "swap", text: `Letters are swapped to pass for ${look.brand.name}.` });
   else if (look?.how === "typo") notes.push({ key: "typo", text: `One letter away from ${look.brand.name}.` });
   else if (look) notes.push({ key: "name", text: `Uses the name ${look.brand.name}, but the address belongs to whoever owns ${f.site}.` });

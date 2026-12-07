@@ -36,8 +36,8 @@ const says = async (p: Page) => {
   await c.detach();
   return t.nodes.map((n) => `${n.role?.value}:${n.name?.value ?? ""}`).join("\n");
 };
-const warned = (p: Page) => expect.poll(() => p.locator("[popover=manual]").count(), { timeout: 8000 }).toBeGreaterThan(0);
-const quiet = async (p: Page) => { await p.waitForTimeout(1800); expect(await p.locator("[popover=manual]").count()).toBe(0); };
+const warned = (p: Page) => expect.poll(() => p.locator("[data-whosasking]").count(), { timeout: 8000 }).toBeGreaterThan(0);
+const quiet = async (p: Page) => { await p.waitForTimeout(1800); expect(await p.locator("[data-whosasking]").count()).toBe(0); };
 
 test("names the brand being copied and offers the real site", async () => {
   const p = await open("pondlet.account-check.test/");
@@ -80,14 +80,21 @@ test("the page can't hear keys or press buttons in the warning", async () => {
   expect(await p.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([]);
   await warned(p);
 });
-test("trusting a site is two steps by keyboard, and sticks", async () => {
-  const p = await open("pondlet.account-check.test/");
-  await warned(p);
+const askTrust = async (p: Page) => {
   for (let i = 0; i < 3; i++) await p.keyboard.press("Tab");
   expect(await says(p)).toContain("button:I know this site");
-  await p.keyboard.press("Enter");
-  await p.keyboard.press("Enter");
-  await expect.poll(() => p.locator("[popover=manual]").count()).toBe(0);
+  const [t] = await Promise.all([ctx.waitForEvent("page"), p.keyboard.press("Enter")]);
+  await expect(t.locator("#host")).toHaveText(new URL(p.url()).hostname);
+  return t;
+};
+test("trusting a site is asked in a tab of our own, and sticks", async () => {
+  const p = await open("pondlet.account-check.test/");
+  await warned(p);
+  const t = await askTrust(p);
+  await warned(p);
+  await t.screenshot({ path: "review/ext-trust.png" });
+  await t.click("#yes");
+  await expect.poll(() => p.locator("[data-whosasking]").count()).toBe(0);
   await p.locator("#p").pressSequentially("ok");
   expect(await p.inputValue("#p")).toBe("ok");
   await p.reload();
@@ -103,19 +110,38 @@ test("a family PIN stops someone going past a warning", async () => {
   await expect(pop.locator("#msg")).toContainText("Locked");
   const p = await open("pondlet.account-check.test/");
   await warned(p);
-  for (let i = 0; i < 3; i++) await p.keyboard.press("Tab");
-  await p.keyboard.press("Enter");
-  await p.keyboard.type("111111");
-  await p.keyboard.press("Tab");
-  await p.keyboard.press("Enter");
-  await expect.poll(() => says(p)).toContain("That PIN isn't right");
+  const t = await askTrust(p);
+  await t.click("#yes");
+  await expect(t.locator("#msg")).toContainText("isn't right", { timeout: 8000 });
+  await t.fill("#pin", "111111");
+  await t.click("#yes");
+  await t.waitForTimeout(2500);
   await warned(p);
-  await p.keyboard.press("Shift+Tab");
-  await p.keyboard.press("ControlOrMeta+a");
-  await p.keyboard.type("482915");
-  await p.keyboard.press("Tab");
+  await t.fill("#pin", "482915");
+  await t.click("#yes");
+  await expect.poll(() => p.locator("[data-whosasking]").count(), { timeout: 8000 }).toBe(0);
+});
+test("leaving can't be trapped by history tricks", async () => {
+  const p = await open("trap.pondlet-help.test/");
+  await warned(p);
   await p.keyboard.press("Enter");
-  await expect.poll(() => p.locator("[popover=manual]").count(), { timeout: 8000 }).toBe(0);
+  await p.waitForURL("https://pondlet.test/");
+});
+test("keyboard focus always comes back to the warning", async () => {
+  const p = await open("pondlet.account-check.test/");
+  await warned(p);
+  await p.mouse.click(5, 5);
+  await p.keyboard.press("Tab");
+  await p.keyboard.press("Tab");
+  await p.keyboard.press("Escape");
+  await warned(p);
+  await p.keyboard.press("Tab");
+  expect(await p.evaluate(() => document.activeElement?.hasAttribute("data-whosasking"))).toBe(true);
+});
+for (const k of ["hidden80", "clobber", "clobberdoc", "closed", "churn", "write", "search", "inert", "frame"]) test(`a page can't switch it off: ${k}`, async () => {
+  const p = await open(`${k}.pondlet-help.test/`);
+  await expect.poll(async () => (await Promise.all(p.frames().map((f) => f.locator("[data-whosasking]").count().catch(() => 0)))).reduce((a, b) => a + b, 0), { timeout: 12000 }).toBeGreaterThan(0);
+  if (k === "inert") { expect(await says(p)).toContain("button:Go to the real Pondlet"); await p.keyboard.press("Enter"); await p.waitForURL("https://pondlet.test/"); }
 });
 test("a form on a genuine google.com address that asks for a password", async () => {
   const p = await open("docs.google.com/forms/d/e/x/viewform");

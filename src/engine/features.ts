@@ -1,9 +1,9 @@
 import { parse } from "tldts";
 import { BRANDS, type Brand } from "./brands.ts";
-import { FORM_HOST, formAsks, type Ask, type Facts } from "./extract.ts";
+import { FORM_HOST, formAsks, isForm, type Ask, type Facts } from "./extract.ts";
 
 /** Hosts inside a trusted company where strangers publish pages. Their address proves nothing. */
-export const OPEN_HOST = /^(?:sites|docs|drive|script|storage)\.google\.com$|\.googleusercontent\.com$|^new\.express\.adobe\.com$|^express\.adobe\.com$|^(?:www\.)?dropbox\.com$|\.canva\.site$|(?:^|\.)notion\.(?:site|so)$|\.sharepoint\.com$|\.my\.site\.com$|^indd\.adobe\.com$|^forms\.|^customervoice\.microsoft\.com$|^sway\.(?:office|cloud\.microsoft)|\.force\.com$|^telegra\.ph$|^t\.me$/;
+export const OPEN_HOST = /^(?:sites|docs|drive|script|storage)\.google\.com$|\.googleusercontent\.com$|^new\.express\.adobe\.com$|^express\.adobe\.com$|^(?:www\.)?dropbox\.com$|\.canva\.site$|(?:^|\.)notion\.(?:site|so)$|\.sharepoint\.com$|\.my\.site\.com$|^indd\.adobe\.com$|^forms\.|^customervoice\.microsoft\.com$|^sway\.(?:office|cloud\.microsoft)|\.force\.com$|^telegra\.ph$|^t\.me$|\.cloudapp\.azure\.com$|\.salesforce-sites\.com$|^dl\.dropboxusercontent\.com$/;
 
 export type Claim = { brand: Brand; score: number; title: boolean; host: boolean; hot: number; links: number };
 export type Look = { brand: Brand; how: "name" | "swap" | "typo" } | null;
@@ -156,7 +156,7 @@ export function urlFeatures(url: string) {
 }
 
 export function features(f: Facts) {
-  const asks = new Set<Ask>(FORM_HOST.test(f.host) ? formAsks(f.heads + " | " + f.labels) : f.asks);
+  const asks = new Set<Ask>(isForm(f.url) ? formAsks(f.heads + " | " + f.labels) : f.asks);
   const cs = claims(f);
   const own = officialBrand(f);
   const foreign = cs.filter((c) => !isOfficial(c.brand, f) && c.brand !== own);

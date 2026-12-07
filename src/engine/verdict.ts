@@ -1,4 +1,4 @@
-import { FORM_HOST, formAsks, type Ask, type Facts } from "./extract.ts";
+import { formAsks, isForm, type Ask, type Facts } from "./extract.ts";
 import { asked, showHost, type Reason } from "./address.ts";
 import { claims, features, isOfficial, lookalike, officialBrand, OPEN_HOST } from "./features.ts";
 import { score, STOP_AT } from "./model.ts";
@@ -11,7 +11,7 @@ const HOME_NET = /^(?:localhost|.*\.localhost|.*\.local|127\.\d+\.\d+\.\d+|10\.\
 const FORM_NAME: [RegExp, string][] = [[/google\.com$|forms\.gle$/, "Google Forms"], [/office|microsoft/, "Microsoft Forms"], [/jotform/, "Jotform"], [/typeform/, "Typeform"]];
 export function assess(f: Facts, opts: { frame?: boolean } = {}): Verdict {
   if (HOME_NET.test(f.host)) return { level: "quiet", why: "home" };
-  const form = FORM_HOST.test(f.host);
+  const form = isForm(f.url);
   const asks = form ? formAsks(f.heads + " | " + f.labels) : f.asks;
   if (!asks.length) return { level: "quiet", why: "asks-nothing" };
   if (form && asks.some((a) => a !== "id" && a !== "login")) {

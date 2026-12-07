@@ -30,7 +30,7 @@ export type Facts = {
 };
 
 export const siteOf = (host: string) => {
-  const p = parse(host, { allowPrivateDomains: true });
+  const p = parse(host.replace(/\.$/, ""), { allowPrivateDomains: true });
   return (p.domain ?? p.hostname ?? host ?? "").toLowerCase();
 };
 const siteFrom = (href: string, base: string) => {
@@ -49,6 +49,13 @@ const SEED = /seed.?phrase|recovery.?phrase|secret.?(?:recovery|phrase)|mnemonic
 const IDDOC = /social security|\bssn\b|passport (?:number|no)|aadhaar|\bcpf\b|national id|tax id|driver'?s? licen[cs]e n/i;
 const LOGIN = /log.?in|sign.?in|iniciar sesi|inicia sesi|entrar|connexion|se connecter|anmelden|einloggen|inloggen|accedi|accesso|войти|登录|登入|ログイン|サインイン|로그인|giriş|zaloguj|přihlás|logga in|log ind|kirjaudu|belépés|đăng nhập|masuk|تسجيل الدخول|verify your|confirm your|unlock|user.?name|your account|connect wallet|import wallet/i;
 
+/** Pages can name a form field "getAttribute" or a form "body" and shadow the browser's own methods. This reads past that. */
+export const unclobber = <T extends object>(o: T, proto: object): T => new Proxy(o, { get: (t, k) => { const v = Reflect.get(proto, k, t); return typeof v === "function" ? v.bind(t) : v; } });
+const plain = <T extends Node>(n: T): T => (typeof HTMLFormElement !== "undefined" && n instanceof HTMLFormElement ? (unclobber(n, HTMLFormElement.prototype) as unknown as T) : n);
+/** The extension swaps this for one that also sees closed shadow roots. */
+export const shadow = { of: (el: Element): ShadowRoot | null => el.shadowRoot };
+const typedIn = (el: Element) => /^(?:|true|plaintext-only)$/.test(el.getAttribute("contenteditable") ?? "no");
+
 const clean = (s: string | null | undefined, n: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG", "IFRAME", "OBJECT"]);
 
@@ -64,20 +71,20 @@ function walk(root: Element, max: number, visible?: (el: Element) => boolean) {
   const stack: { n: Node | null }[] = [{ n: root.firstChild }];
   while (stack.length && out.length < max && budget-- > 0) {
     const top = stack[stack.length - 1];
-    const n = top.n;
-    if (!n) {
+    if (!top.n) {
       stack.pop();
       continue;
     }
+    const n = plain(top.n);
     top.n = n.nextSibling;
     if (n.nodeType === 3) {
       const t = (n.nodeValue ?? "").replace(/\s+/g, " ");
       if (t !== " " && t) out += t + " ";
     } else if (n.nodeType === 1) {
       const el = n as Element;
-      if (SKIP.has(el.nodeName.toUpperCase()) || hidden(el)) continue;
+      if (SKIP.has(el.nodeName.toUpperCase()) || hidden(el) || typedIn(el)) continue;
       if (visible && !visible(el)) continue;
-      const open = (el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot;
+      const open = shadow.of(el);
       if (open) stack.push({ n: open.firstChild });
       stack.push({ n: el.firstChild });
     }
@@ -97,37 +104,42 @@ function askOf(hay: string, el: Element): Ask[] {
   return r;
 }
 
-/** Every input in the page, open shadow roots included. */
+/** Every input in the page, shadow roots included. */
 export function fields(doc: Document | ShadowRoot, depth = 0): Element[] {
   const out = [...doc.querySelectorAll("input,textarea,[contenteditable=true],[contenteditable='']")];
   if (depth < 4)
     for (const el of doc.querySelectorAll("*")) {
-      const s = (el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot;
+      const s = shadow.of(plain(el));
       if (s) out.push(...fields(s, depth + 1));
     }
   return out;
 }
 
-function labelFor(el: Element): string {
+function labelFor(el: Element, doc: Document): string {
   const id = el.getAttribute("id");
   let t = "";
-  if (id && /^[\w-]+$/.test(id)) t = el.ownerDocument?.querySelector(`label[for="${id}"]`)?.textContent ?? "";
+  if (id && /^[\w-]+$/.test(id)) t = doc.querySelector(`label[for="${id}"]`)?.textContent ?? "";
   const by = el.getAttribute("aria-labelledby");
   if (!t && by && /^[\w -]+$/.test(by))
-    t = by.split(" ").map((i) => (i ? (el.ownerDocument?.querySelector(`[id="${i}"]`)?.textContent ?? "") : "")).join(" ");
-  if (!t) t = el.closest("label")?.textContent ?? "";
+    t = by.split(" ").map((i) => (i ? (doc.querySelector(`[id="${i}"]`)?.textContent ?? "") : "")).join(" ");
+  if (!t && !typedIn(el)) t = el.closest("label")?.textContent ?? "";
   return clean(t, 120);
 }
 
 /** Form builders put the question in a heading, not a label. Page text is ignored: Google prints "Never submit passwords" on every form. */
 export const FORM_HOST = /^docs\.google\.com$|^forms\.(?:gle|office\.com|microsoft\.com|cloud\.microsoft|monday\.com|zohopublic\.\w+)$|(?:^|\.)(?:jotform|typeform|wufoo|formstack|cognitoforms|123formbuilder|surveymonkey|tally|paperform|formsite|airtable|smartsheet)\.(?:com|so|co)$/;
+const FORM_PATH = /^docs\.google\.com\/forms\/|^forms\.|^form\.jotform\.com\/|\.jotform\.com\/\d|\.typeform\.com\/to\/|\.wufoo\.com\/forms\/|\.formstack\.com\/forms\/|cognitoforms\.com\/[^/]+\/[^/]+|123formbuilder\.com\/(?:form-|sf\.php)|surveymonkey\.com\/r\/|^tally\.so\/r\/|^(?!www\.|app\.)[^/]+\.paperform\.co\/|^fs[^/]*\.formsite\.com\/|^airtable\.com\/(?:embed\/)?(?:shr|app\w+\/(?:shr|pag\w+\/form))|^app\.smartsheet\.com\/b\/form\//;
+/** A published form, as opposed to the form company's own sign-in page. */
+export const isForm = (url: string) => {
+  const u = new URL(url), host = u.hostname.replace(/\.$/, "");
+  return FORM_HOST.test(host) && FORM_PATH.test(host + u.pathname);
+};
 export function formAsks(questions: string): Ask[] {
   const r = new Set<Ask>();
   for (const q of questions.split("|")) {
-    if (q.length > 140) continue;
-    if (PASSWORD.test(q)) r.add("password");
-    if (CARD.test(q)) r.add("card");
-    if (/\botp\b|\b2fa\b|verification code|one.?time/i.test(q)) r.add("code");
+    if (PASSWORD.test(q.replace(/\bpass(?:es)?\b/gi, ""))) r.add("password"); // "hall pass", "did you pass?"
+    if (CARD.test(q.replace(/expir(?:y|ation) date/gi, ""))) r.add("card"); // milk has one too
+    if (/\botp\b|\b2fa\b|verification code|one.?time.?(?:code|pass)/i.test(q)) r.add("code");
     if (SEED.test(q)) r.add("seed");
     if (IDDOC.test(q)) r.add("id");
   }
@@ -139,7 +151,9 @@ const TYPED = new Set(["hidden", "submit", "button", "checkbox", "radio", "image
 export function extract(doc: Document, url: string, visible?: (el: Element) => boolean): Facts {
   const u = new URL(url);
   const site = siteOf(u.hostname);
-  const q = (s: string) => [...doc.querySelectorAll(s)];
+  const host = u.hostname.replace(/\.$/, "");
+  const q = (s: string) => [...doc.querySelectorAll(s)].map(plain);
+  const shown = (s: string, n: number) => q(s).filter((e) => (!visible || visible(e)) && !e.closest("[contenteditable]:not([contenteditable=false])")).slice(0, n);
   const meta = (k: string) => doc.querySelector(`meta[property="${k}"],meta[name="${k}"]`)?.getAttribute("content") ?? "";
   const body = doc.body ?? doc.documentElement;
 
@@ -147,27 +161,28 @@ export function extract(doc: Document, url: string, visible?: (el: Element) => b
   const labels: string[] = [];
   let inputs = 0;
   let idField = false;
-  for (const el of fields(doc).slice(0, 80)) {
-    const type = (el.getAttribute("type") ?? "text").toLowerCase();
-    if (TYPED.has(type)) continue;
+  const kind = (el: Element) => (el.getAttribute("type") ?? "text").toLowerCase();
+  const all = fields(doc).filter((el) => !TYPED.has(kind(el)));
+  for (const el of new Set([...all.filter((e) => kind(e) === "password"), ...all.slice(0, 80)])) {
+    const type = kind(el);
     if (type !== "password" && hidden(el)) continue;
     inputs++;
-    const label = labelFor(el);
+    const label = labelFor(el, doc);
     const seen = [label, el.getAttribute("placeholder"), el.getAttribute("aria-label")].filter(Boolean).join(" ");
     labels.push(seen);
     const hay = [seen, el.getAttribute("name"), el.getAttribute("id"), el.getAttribute("autocomplete")].filter(Boolean).join(" ");
-    if (/search|newsletter|subscribe|\bq\b/i.test(hay) && type !== "password") continue;
     for (const a of askOf(hay, el)) asks.add(a);
+    if (/search|newsletter|subscribe|\bq\b/i.test(hay) && type !== "password") continue;
     if (/email|e-mail|user|login|phone|tel\b|account|mobile|correo|メール|id\b/i.test(hay) || type === "email" || type === "tel") idField = true;
   }
-  const buttons = clean(q("button,input[type=submit],input[type=button],[role=button],a.btn,a.button").slice(0, 25).map((b) => b.textContent?.trim() || b.getAttribute("value") && b.getAttribute("type") !== "text" && b.getAttribute("value") || b.getAttribute("aria-label") || "").join(" | "), 400);
+  const buttons = clean(shown("button,input[type=submit],input[type=button],[role=button],a.btn,a.button", 25).map((b) => b.textContent?.trim() || b.getAttribute("value") && b.getAttribute("type") !== "text" && b.getAttribute("value") || b.getAttribute("aria-label") || "").join(" | "), 400);
   const title = clean(doc.title, 160);
-  const heads = clean(q("h1,h2,h3,legend,[role=heading]").slice(0, 14).map((h) => h.textContent).join(" | "), 500);
+  const heads = clean(shown("h1,h2,h3,legend,[role=heading]", 14).map((h) => h.textContent).join(" | "), 500);
   const text = body ? walk(body, 2400, visible) : "";
   if (idField && inputs <= 6 && LOGIN.test(`${title} ${heads} ${buttons} ${text.slice(0, 600)}`)) asks.add("login");
-  if (inputs && FORM_HOST.test(u.hostname)) for (const a of formAsks(heads + " | " + labels.join(" | "))) asks.add(a);
+  if (inputs && isForm(url)) for (const a of formAsks(heads + " | " + labels.join(" | "))) asks.add(a);
 
-  const links: Record<string, number> = {};
+  const links: Record<string, number> = Object.create(null); // a link to http://constructor/ is just a link
   let dead = 0;
   const as = q("a[href]").slice(0, 600);
   for (const a of as) {
@@ -178,7 +193,7 @@ export function extract(doc: Document, url: string, visible?: (el: Element) => b
       if (s) links[s] = (links[s] ?? 0) + 1;
     }
   }
-  const res: Record<string, number> = {};
+  const res: Record<string, number> = Object.create(null);
   for (const [s, at] of [["img[src]", "src"], ["script[src]", "src"], ["link[href]", "href"], ["iframe[src]", "src"], ["source[src]", "src"]] as const)
     for (const el of q(s).slice(0, 200)) {
       const d = siteFrom(el.getAttribute(at) ?? "", url);
@@ -192,7 +207,7 @@ export function extract(doc: Document, url: string, visible?: (el: Element) => b
   const alts = clean(q("img").slice(0, 30).map((i) => `${i.getAttribute("alt") ?? ""} ${file(i.getAttribute("src") ?? "")}`).concat(q("svg title").slice(0, 8).map((t) => t.textContent ?? "")).join(" | "), 500);
 
   return {
-    url: url.slice(0, 600), host: u.hostname, site, ip: !!parse(u.hostname).isIp,
+    url: url.slice(0, 600), host, site, ip: !!parse(u.hostname).isIp,
     title, name: clean(meta("og:site_name") || meta("application-name"), 80),
     text, heads, buttons, labels: clean(labels.join(" | "), 400), alts,
     asks: [...asks], inputs, forms, links: top(links, 40), res: top(res, 25),

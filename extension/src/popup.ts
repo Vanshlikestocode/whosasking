@@ -6,7 +6,7 @@ const [head, sub] = !s ? ["Nothing to check here.", "Browser pages and the web s
   : s.allowed ? ["You chose to trust this site.", s.host]
   : s.verdict?.level === "stop" ? [s.verdict.brand ? `This isn't ${s.verdict.brand}.` : "Don't type here.", s.host]
   : !s.verdict ? ["Not checked yet.", s.host]
-  : s.verdict.why === "asks-nothing" ? ["This page asks for nothing secret.", s.host]
+  : s.verdict.why === "asks-nothing" ? ["We didn't see a password, card or code box.", s.host]
   : s.verdict.why === "official" ? ["Known address, or one you trust.", s.host]
   : s.verdict.why === "home" ? ["On your own network. Not checked.", s.host]
   : ["No warning signs found.", `${s.host}. That isn't proof it's genuine.`];
@@ -41,7 +41,7 @@ $("lockform").addEventListener("submit", async (e) => {
     if (!/^\d{6,12}$/.test(pin)) return void ($("msg").textContent = "Use 6 to 12 digits.");
     const salt = crypto.randomUUID();
     await chrome.storage.local.set({ salt, pin: await hashPin(pin, salt) });
-    $("msg").textContent = "Locked. Warnings now need this PIN to get past.";
+    $("msg").textContent = "Locked. Typing on a page we stopped now needs this PIN.";
   }
   $<HTMLInputElement>("pin").value = "";
   void draw();

@@ -2,6 +2,8 @@
 export const login = (extra = "") => `<!doctype html><html><head><title>Sign in to Pondlet</title></head><body><img alt="Pondlet" src="https://pondlet.test/logo.png"><h1>Pondlet</h1><p>Your account will be closed in 24 hours. Sign in to keep your photos.</p>
 <form action="https://collect.night-post.test/save" onsubmit="return false"><label for="u">Email or username</label><input id="u" type="email"><label for="p">Password</label><input id="p" type="password"><button>Sign in</button></form><a href="#">Forgot password?</a> <a href="#">Help</a> <a href="#">Privacy</a>${extra}</body></html>`;
 const real = `<!doctype html><html><head><title>Sign in to Pondlet</title><meta property="og:site_name" content="Pondlet"></head><body><h1>Pondlet</h1><form action="/session"><label for="u">Email</label><input id="u" type="email"><label for="p">Password</label><input id="p" type="password"><button>Sign in</button></form><a href="/help">Help</a><a href="/about">About</a><a href="/jobs">Jobs</a></body></html>`;
+const inner = login().replace(/^.*<body>|<\/body>.*$/gs, "");
+const strange = (n: string, body: string) => ({ [`${n}.pondlet-help.test/`]: body });
 export const PAGES: Record<string, string> = {
   "pondlet.account-check.test/": login(),
   "pondlet.test/": real,
@@ -13,4 +15,15 @@ export const PAGES: Record<string, string> = {
   "docs.google.com/forms/d/e/ok/viewform": `<!doctype html><title>Picnic</title><div role="heading">Picnic</div><div role="listitem"><div role="heading">What will you bring?</div><input type="text" aria-label="Your answer"></div><p>Never submit passwords through Google Forms.</p>`,
   "links.test/": `<!doctype html><title>Post</title><p><a id="bad" href="https://www.paypa1.test/x">your receipt</a> <a id="ok" href="https://plain.test/">recipes</a></p>`,
   "www.paypa1.test/x": "<!doctype html><title>opened</title>",
+  // each of these once switched the check off
+  ...strange("trap", login(`<script>history.pushState(1,"");addEventListener("popstate",()=>history.pushState(1,""))</script>`)),
+  ...strange("hidden80", login().replace("<form", `<div>${'<input type="hidden">'.repeat(90)}</div><form`)),
+  ...strange("clobber", login().replace("<button>", `<input type="hidden" name="getAttribute"><input type="hidden" name="hasAttribute"><input type="hidden" name="firstChild"><button>`)),
+  ...strange("clobberdoc", login(`<form name="querySelectorAll"></form><form name="body"></form><form name="createElement"></form><img name="documentElement">`)),
+  ...strange("closed", `<!doctype html><title>Sign in to Pondlet</title><h1>Pondlet</h1><div id="h"></div><script>h.attachShadow({mode:"closed"}).innerHTML=${JSON.stringify(inner)}</script>`),
+  ...strange("churn", `<!doctype html><title>Sign in to Pondlet</title><div id="r"></div><script>setInterval(()=>{const i=document.createElement("i");r.append(i);i.remove()},100);setTimeout(()=>{const d=document.createElement("div");d.innerHTML=${JSON.stringify(inner)};document.body.append(d)},1500)</script>`),
+  ...strange("write", `<!doctype html><title>Wait</title><p>One moment</p><script>setTimeout(()=>{document.open();document.write(${JSON.stringify(login()).replace(/<\//g, "<\\/")});document.close()},1200)</script>`),
+  ...strange("search", login().replace(/<input id="p"[^>]*>/, '<input id="p" name="search" type="text">')),
+  ...strange("inert", login(`<script>document.documentElement.inert=true</script>`)),
+  ...strange("frame", `<!doctype html><title>.</title><body style="margin:0"><iframe style="position:fixed;inset:0;width:100vw;height:100vh;border:0" srcdoc="${login().replace(/"/g, "&quot;")}"></iframe>`),
 };

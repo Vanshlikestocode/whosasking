@@ -27,6 +27,16 @@ describe("reading a page", () => {
   });
   it.each(["", "<p><", "<title>", "<form action='http://['><input type=password>", "<a href='javascript:void 0'>", "<input id='\"]' type=password>", "<div>".repeat(5000)])("survives broken page %#", (h) => expect(() => assess(facts(h || "<p>"))).not.toThrow());
 });
+describe("what the review broke", () => {
+  const signIn = `<title>Sign in</title><h1>Sign in</h1><form action=/s><label>Email<input type=email></label><label>Password<input type=password></label></form><a href=/a>a</a>`;
+  it.each(["https://airtable.com/login", "https://www.jotform.com/login/", "https://www.surveymonkey.com/user/sign-in/", "https://app.smartsheet.com/b/home"])("a form company's own sign-in page isn't a form: %s", (u) => { const v = assess(facts(signIn, u)); expect(v.level === "stop" && v.kind).not.toBe("form"); });
+  it.each(["Hall Pass Request", "Did you pass the exam?", "Is this a one-time donation?", "Milk expiration date"])("harmless question: %s", (q) => expect(formAsks(q)).toEqual([]));
+  it("reads a long question", () => expect(formAsks("So that we can keep your account open ".repeat(5) + "enter your Instagram password")).toContain("password"));
+  it("a trailing dot or a rented host doesn't make it official", () => { for (const h of ["sites.google.com.", "evil.eastus.cloudapp.azure.com", "acme.my.salesforce-sites.com"]) { const v = assess(facts(login(), `https://${h}/`)); expect(v.level === "quiet" && v.why, h).not.toBe("official"); } });
+  it("never reads an editable box", () => expect(JSON.stringify(facts(`<title>x</title><h1>Notes</h1><div contenteditable><h2>my secret</h2>my secret</div><input type=password>`))).not.toContain("my secret"));
+  it("finds a box behind 90 hidden ones, or named q", () => { expect(facts("<title>x</title>" + "<input type=hidden>".repeat(90) + "<input type=password>").asks).toContain("password"); expect(facts(`<title>x</title><label for=a>Password</label><input id=a name=q>`).asks).toContain("password"); });
+  it("a link to http://constructor/ is just a link", () => expect(Number.isFinite(score(facts(login('<a href="http://constructor/">x</a>'))))).toBe(true));
+});
 describe("addresses", () => {
   it("decodes punycode", () => {
     expect(decodePuny("xn--mnchen-3ya.de")).toBe("münchen.de");
