@@ -183,7 +183,36 @@ test("what people type and where they go isn't kept", async () => {
   await p.waitForTimeout(1500);
   expect(await ctx.serviceWorkers()[0].evaluate(async () => Object.keys(await chrome.storage.local.get(null)))).toEqual([]);
 });
+/** Runs code where our content script runs, as a page that had broken into that process could. */
+const inside = async (p: Page) => {
+  const c = await ctx.newCDPSession(p);
+  const id = new Promise<number>((r) => c.on("Runtime.executionContextCreated", (e) => (e as { context: { id: number; name: string; origin: string } }).context.name === "Whosasking" && r((e as { context: { id: number } }).context.id)));
+  await c.send("Runtime.enable");
+  const contextId = await id;
+  return async (expression: string) => (await c.send("Runtime.evaluate", { expression, contextId, awaitPromise: true, returnByValue: true }) as { result: { value: unknown } }).result.value;
+};
+test("web pages' processes can't reach the PIN or trust list", async () => {
+  const run = await inside(await open("plain.test/"));
+  expect(await run(`Promise.resolve().then(()=>chrome.storage.local.get(null)).then(()=>"read",()=>"refused")`)).toBe("refused");
+});
+test("one failed check is tried again", async () => {
+  const p = await open("late.pondlet-help.test/");
+  const run = await inside(p);
+  expect(await run(`globalThis.real=chrome.runtime.sendMessage;globalThis.n=0;chrome.runtime.sendMessage=function(...a){return n++<1?Promise.reject(new Error("asleep")):real.apply(chrome.runtime,a)};1`)).toBe(1);
+  await expect.poll(() => run("n"), { timeout: 8000 }).toBe(1);
+  await quiet(p);
+  await p.focus("#p");
+  await warned(p);
+});
+test("a page with no boxes is never read, however often it changes", async () => {
+  const p = await open("busy.test/");
+  const run = await inside(p);
+  await run(`globalThis.n=0;Object.defineProperty(HTMLElement.prototype,"innerText",{get(){n++}});const q=Document.prototype.createTreeWalker;const w=Element.prototype.checkVisibility;Element.prototype.checkVisibility=function(...a){n++;return w.apply(this,a)};1`);
+  await p.waitForTimeout(3000);
+  expect(await run("n")).toBe(0);
+});
 test("a link with swapped letters isn't opened", async () => {
+  hits.length = 0;
   const p = await open("links.test/");
   await p.click("#bad");
   await warned(p);

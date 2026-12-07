@@ -15,8 +15,8 @@ for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => 
 
   test("the fake is unmasked, the real one isn't", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Password box" }).waitFor({ timeout: 20000 });
-    await page.getByRole("button", { name: "Password box" }).click();
+    await page.getByRole("button", { name: "Password box on" }).waitFor({ timeout: 20000 });
+    await page.getByRole("button", { name: "Password box on" }).click();
     const d = page.getByRole("dialog");
     await expect(d.getByRole("heading")).toHaveText("This looks like Pondlet, but it isn't.");
     await expect(d).toContainText("Don't type here.");
@@ -69,12 +69,12 @@ test("the site says what it misses, and that silence proves nothing", async ({ p
   const t = (await page.locator("main").textContent())!;
   expect(t).toContain("silence never means a page is real");
   expect(t).toMatch(/It missed \d+/);
-  expect(t.replace("It never says a page is safe", "")).not.toMatch(/\bsafe\b|fully protected|100%/i);
+  expect(t.replace("that doesn’t mean a page is safe", "")).not.toMatch(/\bsafe\b|fully protected|100%/i);
 });
 test("reduced motion holds still", async ({ browser }) => {
   const p = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await p.goto("http://127.0.0.1:4291/");
-  await p.getByRole("button", { name: "Password box" }).waitFor({ timeout: 20000 });
+  await p.getByRole("button", { name: "Password box on" }).waitFor({ timeout: 20000 });
   await p.waitForTimeout(1500);
   const a = await p.screenshot(); await p.waitForTimeout(900);
   expect((await p.screenshot()).equals(a)).toBe(true);

@@ -13,6 +13,7 @@ export const PAGES: Record<string, string> = {
   "ears.pondlet-help.test/": login(`<script>window.heard=[];for(const t of["keydown","keyup","keypress","input","beforeinput"])addEventListener(t,e=>heard.push(t+(e.key||e.data||"")),true);window.poke=()=>document.querySelectorAll("[popover]").forEach(e=>{e.click();e.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}))})</script>`),
   "docs.google.com/forms/d/e/x/viewform": `<!doctype html><title>Account check</title><div role="heading">Account check</div><div role="listitem"><div role="heading">Your Instagram password</div><input type="text" aria-label="Your answer"></div><p>Never submit passwords through Google Forms.</p>`,
   "docs.google.com/forms/d/e/ok/viewform": `<!doctype html><title>Picnic</title><div role="heading">Picnic</div><div role="listitem"><div role="heading">What will you bring?</div><input type="text" aria-label="Your answer"></div><p>Never submit passwords through Google Forms.</p>`,
+  "busy.test/": `<!doctype html><title>News</title><h1>News</h1><div id="r"></div><script>setInterval(()=>r.append("x "),100)</script>`,
   "links.test/": `<!doctype html><title>Post</title><p><a id="bad" href="https://www.paypa1.test/x">your receipt</a> <a id="ok" href="https://plain.test/">recipes</a></p>`,
   "www.paypa1.test/x": "<!doctype html><title>opened</title>",
   // each of these once switched the check off
