@@ -11,6 +11,7 @@ const todo = list.filter((x) => !done.has(x[1])).slice(0, Number(process.argv[2]
 const engine = buildSync({ stdin: { contents: `import {extract} from "./src/engine/extract.ts"; import {assess} from "./src/engine/verdict.ts"; globalThis.__x=()=>extract(document,location.href); globalThis.__ms=()=>{const a=performance.now(); assess(extract(document,location.href)); return performance.now()-a}`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "iife" }).outputFiles[0].text;
 const LOGIN = /^(log ?in|sign ?in|login|signin|my account|account|customer login|online banking|iniciar sesi[oó]n|entrar|acceder|connexion|se connecter|mon compte|anmelden|einloggen|mein konto|login\/register|log in\/register|accedi|inloggen|logga in|logg inn|ログイン|로그인|登录|登入|войти|giriş( yap)?|zaloguj( się)?|přihlásit( se)?|student portal|portal|webmail|student login|staff login|internet banking|manage booking|members?)$/i;
 const br = await chromium.launch();
+let turn = 0;
 const left = todo.slice();
 async function worker() {
   for (let job; (job = left.shift()); ) {
@@ -37,8 +38,9 @@ async function worker() {
               const f: any = await page.evaluate(() => (globalThis as any).__x());
               const ms: number[] = [];
               if (f.asks.length) {
-                const cdp = await ctx.newCDPSession(page); // first is cold (the model unpacks), then warm, then warm on a machine four times slower
-                for (const slow of [1, 1, 4]) { await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow }); ms.push(await page.evaluate(() => (globalThis as any).__ms())); }
+                const cdp = await ctx.newCDPSession(page); // first is cold (the model unpacks), as it usually is; every other page pretends to be on a machine four times slower
+                const slow = turn++ % 2 ? 4 : 1; ms.push(slow);
+                for (let i = 0; i < 2; i++) { await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow }); ms.push(await page.evaluate(() => (globalThis as any).__ms())); }
               }
               appendFileSync(out, JSON.stringify({ kind, from: url, ms, f }) + "\n");
               if (f.asks.length) break;

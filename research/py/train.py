@@ -1,6 +1,6 @@
 """Train on pages up to 2025-09-08, choose on two later shards (dev), report once on the rest (test.py)."""
 import torch, torch.nn as nn  # before lightgbm: both bundle OpenMP
-import sys, json, base64, re, pickle, numpy as np, lightgbm as lgb
+import zlib, sys, json, base64, re, pickle, numpy as np, lightgbm as lgb
 from sklearn.model_selection import GroupKFold
 from data import *
 torch.manual_seed(29); np.random.seed(29)
@@ -24,7 +24,7 @@ def find(a):
     while parent.setdefault(a, a) != a: a = parent[a]
     return a
 for r in tr: parent[find("s:" + r["site"])] = find(("t:" + key(r)) if r["y"] else "s:" + r["site"])
-g = np.array([hash(find("s:" + r["site"])) % (1 << 31) for r in tr])
+g = np.array([zlib.crc32(find("s:" + r["site"]).encode()) for r in tr])
 w = np.array([1.0] * len(tr)); cnt = collections.Counter(g)  # a kit copied to 500 addresses shouldn't count 500 times
 w = np.array([min(1, 12 / cnt[i]) ** .5 for i in g], np.float32)
 mu, sd = X.mean(0), X.std(0) + 1e-6
@@ -53,7 +53,7 @@ def fit_net(S, y, w, ep=7):
     return n
 @torch.no_grad()
 def net_p(n, S): return np.concatenate([n(*bag(S, np.arange(a, min(a + 512, S.shape[0])))).numpy() for a in range(0, S.shape[0], 512)])
-def fit_gb(X, y, w, seed=0): return lgb.train(dict(objective="binary", learning_rate=.04, num_leaves=24, min_data_in_leaf=40, feature_fraction=.6, bagging_fraction=.8, bagging_freq=1, lambda_l2=5, verbose=-1, seed=seed, num_threads=1), lgb.Dataset(X, y, weight=w), 450)
+def fit_gb(X, y, w, seed=0): return lgb.train(dict(objective="binary", learning_rate=.03, num_leaves=31, min_data_in_leaf=30, feature_fraction=.4, bagging_fraction=.7, bagging_freq=1, lambda_l2=10, verbose=-1, seed=seed, num_threads=1), lgb.Dataset(X, y, weight=w), 900)
 oof, oofg = np.zeros(len(y)), np.zeros(len(y))
 folds = list(GroupKFold(5).split(X, y, g))
 for a, b in folds: oof[b] = net_p(fit_net(S[a], y[a], w[a]), S[b])

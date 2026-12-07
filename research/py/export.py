@@ -14,7 +14,7 @@ for t in M["gb"]["tree_info"]:
         l[i] = rec(n["left_child"]); r[i] = rec(n["right_child"]); return i
     if rec(t["tree_structure"]) < 0: f.append(0); th.append(0); l.append(-1); r.append(-1)
     T.append([f, th, l, r, lv])
-stop = float(np.quantile(M["oof"][M["y"] == 0], 1 - float(sys.argv[1])))
+stop = float(sys.argv[1][2:]) if sys.argv[1].startswith("t=") else float(np.quantile(M["oof"][M["y"] == 0], 1 - float(sys.argv[1])))
 R = lambda a, n=5: np.round(a, n).tolist()
 meta = dict(stop=round(stop, 4), dim=E.shape[1], scale=scale, cols=M["C"], w1=R(M["w"][0]), b1=R(M["w"][1]), w2=R(M["w"][2][0]), b2=float(M["w"][3][0]), trees=T)
 p = pathlib.Path(__file__).parents[2] / "src/engine/weights.ts"

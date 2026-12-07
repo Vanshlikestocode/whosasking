@@ -6,7 +6,12 @@ import { EMB, META } from "./weights.ts";
 export const STOP_AT = META.stop;
 const DIM = META.dim;
 let emb: Int8Array | null = null;
-const table = () => (emb ??= Int8Array.from(atob(EMB), (c) => c.charCodeAt(0)));
+function table() {
+  if (emb) return emb;
+  const s = atob(EMB), a = new Int8Array(s.length); // a plain loop: Int8Array.from took a quarter of a second
+  for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i);
+  return (emb = a);
+}
 
 /** A small neural net reads the words; boosted trees weigh that against address, brand and structure. */
 export function words(text: string): number {

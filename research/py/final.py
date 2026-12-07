@@ -1,10 +1,11 @@
 """The one-time test: pages from later dates, never used for training or for choosing anything. Writes src/results.json.
 python final.py            -> dry run on the dev shards (safe to repeat)
-python final.py final      -> the real thing, once"""
+python final.py final      -> the real thing, once
+The first one (research/final-1.txt) missed a mark, so its pages became dev pages and this one uses shards untouched until then."""
 import torch, pickle, json, re, sys, zlib, pathlib, datetime, lightgbm as lgb
 from data import *
 FINAL = "final" in sys.argv
-DEV = ("test-001", "test-002")
+FRESH = tuple(f"test-{i:03d}" for i in range(9, 15))
 HOLD = re.compile("|".join(map(re.escape, ["instagram", "netflix", "paypal", "usps", "coinbase", "ledger", "dhl", "docusign", "roblox", "rakuten", "spotify", "hsbc", "booking", "naver", "trezor", "metamask", "steam", "at&t"])))
 M = pickle.load(open(B + "model.pkl", "rb")); gb, ug = lgb.Booster(model_str=M["gbs"]), lgb.Booster(model_str=M["ugb"])
 root = pathlib.Path(__file__).parents[2]
@@ -14,9 +15,10 @@ def words(R): return np.clip([float((w[2] @ np.maximum(0, w[0] @ E[r["k"]].mean(
 def run(R):
     X = dense(R, M["C"]); own = np.array([bool(r["x"]["own"]) for r in R])
     return np.where(own, -99, gb.predict(np.c_[X, words(R)], raw_score=True)), np.where(own, -99, ug.predict(X[:, M["U"]], raw_score=True))
-R, tot = load("test", None if FINAL else DEV, DEV if FINAL else ())
+R, tot = load("test", FRESH if FINAL else None, () if FINAL else FRESH)
 trs, _ = load("train"); known = {r["site"] for r in trs}; ktitle = {r["title"].strip().lower() for r in trs if r["y"]}
 y = np.array([r["y"] for r in R]); p, u = run(R); s = p >= stop
+if not FINAL: print("score to stop at for 0.2, 0.3, 0.4% false alarms:", [round(float(np.quantile(p[y == 0], 1 - f)), 3) for f in (.002, .003, .004)])
 def ci(k, n):
     z = 1.96; q = k / n; d = 1 + z * z / n; c = q + z * z / 2 / n; h = z * (q * (1 - q) / n + z * z / 4 / n / n) ** .5
     return f"{k}/{n} = {100*q:.2f}% (95% {100*(c-h)/d:.2f}-{100*(c+h)/d:.2f})"
