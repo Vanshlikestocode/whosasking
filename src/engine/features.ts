@@ -137,7 +137,7 @@ const lg = (n: number) => Math.log1p(n);
 export function urlFeatures(url: string) {
   const u = new URL(url);
   const p = parse(u.hostname, { allowPrivateDomains: true });
-  const h = u.hostname, path = u.pathname + u.search;
+  const h = u.hostname, path = u.pathname; // never the query: the research data strips it from real pages only, so it would give the answer away
   const site = (p.domain ?? h).toLowerCase();
   const sld = (p.domainWithoutSuffix ?? "").toLowerCase();
   const sub = p.subdomain ?? "";
@@ -145,13 +145,13 @@ export function urlFeatures(url: string) {
   return {
     u_https: +(u.protocol === "https:"), u_ip: +!!p.isIp, u_private: +!!p.isPrivate, u_puny: +h.includes("xn--"),
     u_len: h.length, u_sld: sld.length, u_dig: (h.match(/\d/g) ?? []).length, u_hyp: (h.match(/-/g) ?? []).length, u_dots: h.split(".").length,
-    u_sub: sub.replace(/^www\.?/, "").length, u_www: +/^www\./.test(h), u_path: lg(path.length), u_depth: u.pathname.split("/").length, u_q: lg(u.search.length),
+    u_sub: sub.replace(/^www\.?/, "").length, u_path: lg(path.length), u_depth: u.pathname.split("/").length,
     u_vowel: frac((sld.match(/[aeiou]/g) ?? []).length, sld.length), u_hex: +/[0-9a-f]{8,}/.test(h),
     u_word: +/login|signin|secure|verif|account|support|update|confirm|wallet|bank|service|auth|webmail|help|billing|unlock|recover|claim/.test(h),
     u_pword: +/login|signin|secure|verif|account|webscr|update|confirm|wallet/.test(path.toLowerCase()),
     u_php: +/\.php|\.html?$/.test(u.pathname), u_tld2: (p.publicSuffix ?? "").length, u_cc: +/^[a-z]{2}$|\.[a-z]{2}$/.test(p.publicSuffix ?? ""), u_com: +(p.publicSuffix === "com"), u_org: +/^(org|edu|gov|net)\b|gov|\.ac\.|\.edu/.test(p.publicSuffix ?? ""),
     u_cheap: +/^(?:top|xyz|shop|icu|click|cfd|sbs|buzz|club|online|site|live|vip|cyou|rest|monster|lol|bond|cc|info|tk|ml|ga|cf|gq|website|store|fun|space|pw|pro|life|help|support|quest|lat|world|today)$/.test(p.publicSuffix ?? ""),
-    u_look: look ? (look.how === "name" ? 1 : 2) : 0, u_port: +(u.port !== ""),
+    u_look: look ? (look.how === "name" ? 1 : 2) : 0,
   };
 }
 

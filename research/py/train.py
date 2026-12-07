@@ -12,7 +12,8 @@ n0 = len(tr); tr = [r for r in tr if not (r["y"] and (hr.search(r["target"]) or 
 print("train", n0, "->", len(tr), "after holding out brands; dev", len(dv))
 # a page labelled fake that sits on the brand's own site, or a site seen with both labels, is label noise
 tr = [r for r in tr if not (r["y"] and r["x"]["own"])]
-C = [c for c in cols(tr)]
+DROP = set((sys.argv[1] if len(sys.argv) > 1 else "").split(","))
+C = [c for c in cols(tr) if c not in DROP]
 y, yd = np.array([r["y"] for r in tr], np.float32), np.array([r["y"] for r in dv])
 X, Xd, S, Sd = dense(tr, C), dense(dv, C), sparse(tr), sparse(dv)
 key = lambda r: re.sub(r"\W+", " ", r["title"].lower()).strip() or r["site"]

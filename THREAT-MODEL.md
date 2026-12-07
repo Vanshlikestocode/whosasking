@@ -17,7 +17,7 @@
 | Proxy kits that relay the real login page | Address and brand mismatch still shows | Relies on the brand being recognised |
 | Talking someone into "I know this site" | Two steps; helper PIN can lock it | Persuasion works |
 | Trust list poisoned by an iframe | Trust records the frame's own site, after a trusted click | - |
-| Stolen extension update | Publisher account needs a hardware key; no remote code; no network permission beyond pages | Supply-chain compromise of the build machine |
+| Stolen extension update | No remote code. Before launch: hardware-key sign-in on the publisher account | Supply-chain compromise of the build machine |
 | Wrongly accusing a real business | High threshold; wording is "we don't trust who's asking" unless imitation is clear; nothing is published about any site | A stopped customer is still a cost to them |
 
 **Safety while building.** No live phishing page was opened. Research pages were parsed as text by a parser that loads nothing and runs no script, kept only as extracted facts outside the repo, and the originals deleted.
