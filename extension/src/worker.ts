@@ -8,10 +8,11 @@ import { BRANDS } from "../../src/engine/brands.ts";
 declare const TEST: boolean;
 if (TEST) learnBrand("Pondlet", "pondlet", "pondlet.test", "https://pondlet.test/");
 
-void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }); // web pages' processes never see the PIN or trust list
+const locked = chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }); // web pages' processes never see the PIN or trust list
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   (async () => {
+    await locked;
     if (m?.type === "assess") {
       // Judge by the address the browser reports, not the one in the message.
       const url = sender.url && /^https?:/.test(sender.url) ? sender.url : sender.origin && sender.origin !== "null" ? sender.origin + "/" : sender.tab?.url;

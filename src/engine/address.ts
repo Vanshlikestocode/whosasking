@@ -1,4 +1,4 @@
-import { FORM_HOST, siteOf, type Ask } from "./extract.ts";
+import { FORM_HOST, isForm, siteOf, type Ask } from "./extract.ts";
 import { decodePuny, lookalike, officialBrand, OPEN_HOST } from "./features.ts";
 
 export type Reason = { key: string; text: string };
@@ -33,7 +33,8 @@ export function checkLink(raw: string): LinkVerdict | null {
   if (u.hostname.includes("xn--") && look?.how !== "swap") notes.push({ key: "puny", text: `Uses letters from another alphabet: ${showHost(u.hostname)}.` });
   if (/^[\d.]+$/.test(u.hostname) || u.hostname.startsWith("[")) notes.push({ key: "ip", text: "A bare number instead of a name. Real sign-in pages don't do this." });
   if (u.protocol === "http:" && !notes.length) notes.push({ key: "http", text: "Not encrypted: others on the network can read what you type." });
-  if (OPEN_HOST.test(f.host) || FORM_HOST.test(f.host)) notes.push({ key: "open", text: `${f.host} is genuine, but anyone can publish a page there.` });
+  if (/^forms\.gle$/.test(f.host) || isForm(u.href)) notes.push({ key: "open", text: `${f.host} is genuine, but anyone can make a form there, and its maker reads every answer. Never type a password or code into one.` });
+  else if (OPEN_HOST.test(f.host) || FORM_HOST.test(f.host)) notes.push({ key: "open", text: `${f.host} is genuine, but anyone can publish a page there.` });
   if (SHORT.test(u.hostname)) notes.push({ key: "short", text: "A shortened link. Where it really goes is hidden until it opens." });
   return { ok: !notes.length, host: u.hostname, site: f.site, notes, brand: look?.brand.name, home: look?.brand.go };
 }

@@ -25,7 +25,7 @@ export default function Home() {
                 <tr><th scope="row">Same, on sign-in pages we opened ourselves this week</th><td>{Math.round(R.crawlWrong * R.n.crawl)}</td><td>{R.n.crawl.toLocaleString("en")}</td></tr>
                 <tr><th scope="row">Fakes caught</th><td>{pc(R.caught, 1)}</td><td>{R.n.fakes.toLocaleString("en")}</td></tr>
                 <tr><th scope="row">Fakes of brands it never trained on</th><td>{pc(R.caughtNew, 1)}</td><td>{R.n.fakesNew.toLocaleString("en")}</td></tr>
-                <tr><th scope="row">Time to decide, 19 times out of 20</th><td>{R.ms95} ms</td><td>{R.n.timed.toLocaleString("en")}</td></tr>
+                <tr><th scope="row">Slowest time to decide, first check after a rest</th><td>{R.ms95} ms</td><td>{R.n.timed.toLocaleString("en")}</td></tr>
               </tbody>
             </table></div>
             <p style={{ marginTop: 26 }}><a href="/results">How we tested, and what it misses</a></p>

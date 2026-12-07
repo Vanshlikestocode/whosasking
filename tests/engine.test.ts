@@ -36,6 +36,7 @@ describe("what the review broke", () => {
   it("never reads an editable box", () => expect(JSON.stringify(facts(`<title>x</title><h1>Notes</h1><div contenteditable><h2>my secret</h2>my secret</div><input type=password>`))).not.toContain("my secret"));
   it("finds a box behind 90 hidden ones, or named q", () => { expect(facts("<title>x</title>" + "<input type=hidden>".repeat(90) + "<input type=password>").asks).toContain("password"); expect(facts(`<title>x</title><label for=a>Password</label><input id=a name=q>`).asks).toContain("password"); });
   it("hidden headings and buttons aren't read", () => { const f = extract(parseHTML(`<title>x</title><h1>Real</h1><h2 class=off>wholesome</h2><button class=off>wholesome</button><input type=password>`).document as unknown as Document, "https://a.test/", (e) => !e.classList.contains("off")); expect(f.heads + f.buttons + f.text).not.toContain("wholesome"); });
+  it("a form link sent in a message isn't waved through", () => { for (const u of ["https://forms.gle/abc123", "https://docs.google.com/forms/d/e/x/viewform"]) { const v = checkLink(u); expect(v?.ok).toBe(false); expect(v?.notes.map((n) => n.text).join()).toContain("anyone can make a form"); } });
   it("a link with git@ in it isn't a decoy", () => expect(checkLink("git@github.com")?.notes ?? []).not.toContainEqual(expect.objectContaining({ key: "at" })));
   it("a link to http://constructor/ is just a link", () => expect(Number.isFinite(score(facts(login('<a href="http://constructor/">x</a>'))))).toBe(true));
 });

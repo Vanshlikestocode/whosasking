@@ -11,6 +11,7 @@ export default function Page() {
     <p>It caught {pc(R.caught)} of {n(R.n.fakes)} fake pages that asked for something, and wrongly stopped {pc(R.wrong, 2)} of {n(R.n.real)} real ones. Rules that only look at the address, set to make the same number of mistakes, caught {pc(R.address)}.</p>
     <p>We wrote the pass marks before training anything. The mark that mattered most was real pages wrongly stopped.</p>
     <h2>The marks it missed</h2>
+    <p>The first check after a rest took up to {R.ms95} ms on {R.n.timed} real pages. We wanted 150. After that it takes about 3.</p>
     <p>We wanted to beat address-only rules by 20 points. It beat them by {((R.caught - R.address) * 100).toFixed(1)}. And we wanted at most 0.5% of the sign-in pages we opened ourselves to be wrongly stopped. One of {R.n.crawl} was, STRATO’s in Germany. That’s too few pages to judge the rate by. We’ve since added STRATO’s real address, and haven’t changed the number.</p>
     <p>This was our second test. The first caught 74.4% and wrongly stopped 0.32%, but missed the 20-point mark, so we trained a bigger model and tested it once on {n(R.n.fakes + R.n.real)} pages we had never downloaded.</p>
     <h2>Where the pages came from</h2>

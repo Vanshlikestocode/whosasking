@@ -76,7 +76,7 @@ Two final tests, each run once. The first missed a mark, so its pages were spent
 | Fakes caught | 70% | 74.4% of 8,365 | **75.2%** of 4,481 | Yes |
 | Brands held out of training | 60% | 75.3% | **73.0%** of 1,127 | Yes |
 | Gain over address-only | 20 points | 18.3 | **19.3** | **No** |
-| Delay, 95th percentile | 150 / 500 ms | 288 / not timed | **MS_LINE** | MS_MET |
-| Download | 10 MB | 2.3 MB | **ZIP_LINE** | Yes |
+| Delay, 95th percentile | 150 / 500 ms | 288 / not timed | **214 / 930 ms** after a rest, 3 / 178 ms once warm (13 and 10 pages) | **No** after a rest, yes warm |
+| Download | 10 MB | 2.3 MB | **2.5 MB** | Yes |
 
 Counting fakes that ask for nothing in their saved copy, it stops 14%. After the test, STRATO's real address (the one crawl mistake) was added to the brand book; the numbers were not rerun.

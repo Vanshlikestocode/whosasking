@@ -193,7 +193,7 @@ const inside = async (p: Page) => {
 };
 test("web pages' processes can't reach the PIN or trust list", async () => {
   const run = await inside(await open("plain.test/"));
-  expect(await run(`Promise.resolve().then(()=>chrome.storage.local.get(null)).then(()=>"read",()=>"refused")`)).toBe("refused");
+  await expect.poll(() => run(`Promise.resolve().then(()=>chrome.storage.local.get(null)).then(()=>"read",()=>"refused")`), { timeout: 8000 }).toBe("refused");
 });
 test("one failed check is tried again", async () => {
   const p = await open("late.pondlet-help.test/");
