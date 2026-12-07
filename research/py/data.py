@@ -2,9 +2,11 @@ import json, glob, os, re
 import numpy as np, scipy.sparse as sp
 B = os.path.expanduser("~/.local/share/fake-site-guard/")
 BINS = 1 << 17
-def load(split):
+def load(split, only=None, skip=()):
     R, seen, tot = [], set(), {"b": 0, "p": 0}
     for f in sorted(glob.glob(B + f"feat/{split}-*.jsonl")):
+        s = os.path.basename(f)[:-6]
+        if (only and s not in only) or s in skip: continue
         n = json.load(open(f.replace(".jsonl", ".jsonl.n"))); tot["b"] += n["b"]; tot["p"] += n["p"]
         for l in open(f):
             r = json.loads(l)

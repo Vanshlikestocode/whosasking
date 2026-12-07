@@ -17,6 +17,14 @@ const OFFICIAL = new Map<string, Brand>();
 for (const b of BRANDS) for (const s of b.sites) if (!OFFICIAL.has(s)) OFFICIAL.set(s, b);
 export const officialBrand = (f: Pick<Facts, "site" | "host">) => (OPEN_HOST.test(f.host) ? undefined : OFFICIAL.get(f.site));
 
+/** For the website's invented demo brand. */
+export function learnBrand(name: string, word: string, site: string, go: string) {
+  if (OFFICIAL.has(site)) return;
+  const b: Brand = { name, plain: [word], words: new RegExp(`\\b${word}\\b`, "i"), sites: new Set([site]), go };
+  BRANDS.push(b);
+  OFFICIAL.set(site, b);
+}
+
 /** Which known brand does the page present itself as? */
 export function claims(f: Facts): Claim[] {
   const early = f.text.slice(0, 500);
