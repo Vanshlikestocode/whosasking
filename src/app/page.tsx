@@ -1,4 +1,5 @@
 import { Hero } from "../site/Hero.tsx";
+import { Flats } from "../site/Flats.tsx";
 import { Jumpy } from "../site/Jumpy.tsx";
 import { Links } from "../site/Links.tsx";
 import { Foot } from "../site/Foot.tsx";
@@ -31,10 +32,9 @@ export default function Home() {
           </section>
           <section className="sec ply" id="limits">
             <h2>What it won’t catch.</h2>
-            <div className="grid2" style={{ marginTop: 40 }}>
-              <p className="lead" style={{ margin: 0 }}>About {Math.round((1 - R.caught) * 100)} in 100 fake sign-in pages still get past it. It never says a page is safe. At best it says it found no warning signs.</p>
-              <div><p>It sees pages in Chrome on a computer. It can’t see inside your phone’s apps, and a website can’t either.</p><p style={{ marginTop: 14 }}>Planned: Android and iPhone, fake downloads, and fake “open source AI” tools.</p></div>
-            </div>
+            <p className="lead">Out of every 100 fakes that ask for something, about {Math.round((1 - R.caught) * 100)} go on looking real. If it stays quiet, that doesn’t mean a page is safe.</p>
+            <Flats missed={Math.round((1 - R.caught) * 100)} />
+            <div className="grid2"><p>It only checks pages that ask for a password, card, code or sign-in. A fake shop that just takes your order details can get past it.</p><div><p>It sees pages in Chrome on a computer. It can’t see inside your phone’s apps, and a website can’t either.</p><p style={{ marginTop: 14 }}>Planned: Android and iPhone, fake downloads, and fake “open source AI” tools.</p></div></div>
           </section>
           <section className="sec uv" id="price">
             <h2>Every warning is free.</h2>

@@ -73,6 +73,7 @@ export function Hero() {
       }
     };
     void go();
+    onScroll();
     addEventListener("scroll", onScroll, { passive: true });
     return () => { dead = true; clearInterval(t); removeEventListener("scroll", onScroll); stage.current?.dispose(); stage.current = null; };
   }, [run]);

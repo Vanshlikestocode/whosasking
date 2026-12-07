@@ -5,7 +5,8 @@ import R from "../results.json";
 const { fake, real } = R.dots as { fake: number[]; real: number[] };
 const LO = -9, HI = 6;
 const pos = (s: number) => Math.max(0, Math.min(1, (s - LO) / (HI - LO)));
-const at = (t: number) => ({ caught: (fake.filter((s) => s >= t).length / fake.length) * 100, wrong: (real.filter((s) => s >= t).length / real.length) * 100 });
+// the dots are a sample; the figures come from every test page
+const at = (t: number) => t === R.stop ? { caught: R.caught * 100, wrong: R.wrong * 100 } : { caught: R.curve.caught[Math.round((t - LO) * 10)] * 100, wrong: R.curve.wrong[Math.round((t - LO) * 10)] * 100 };
 export function Jumpy() {
   const [t, setT] = useState<number>(R.stop);
   const c = useRef<HTMLCanvasElement>(null);
@@ -36,7 +37,7 @@ export function Jumpy() {
         <input id="jumpy" type="range" min={LO} max={HI} step={0.1} value={-t + LO + HI} onChange={(e) => setT(LO + HI - +e.target.value)} aria-valuetext={`${v.caught.toFixed(0)}% of fakes caught, ${v.wrong.toFixed(1)}% of real pages wrongly stopped`} />
         <button className="quietlink" onClick={() => setT(R.stop)}>Back to how it ships</button>
       </div>
-      <div className="read"><b>{v.caught.toFixed(0)}%</b><span>of fake pages caught</span><b>{v.wrong.toFixed(1)}%</b><span>of real sign-in pages wrongly stopped</span></div>
+      <div className="read"><b>{v.caught.toFixed(0)}%</b><span>of fake pages caught</span><b>{v.wrong.toFixed(2)}%</b><span>of real sign-in pages wrongly stopped</span></div>
     </div>
   );
 }

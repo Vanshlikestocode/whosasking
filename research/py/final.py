@@ -49,5 +49,6 @@ for i in rng.permutation(np.where(~s & (y == 1))[0])[:30]: print(round(p[i], 2),
 pct = lambda m: round(float(s[m].mean()), 4)
 out = dict(stop=round(stop, 3), caught=pct(y == 1), caughtNew=pct((y == 1) & hold), address=round(float((u[y == 1] > ut).mean()), 4), wrong=pct(y == 0), crawlWrong=round(float(cs.mean()), 4),
   n=dict(fakes=int((y == 1).sum()), fakesNew=int(((y == 1) & hold).sum()), real=int((y == 0).sum()), crawl=len(C), allReal=tot["b"], wrong=int(fp)),
+  curve=dict(lo=-9, step=0.1, caught=[round(float((p[y == 1] >= -9 + i / 10).mean()), 4) for i in range(151)], wrong=[round(float((p[y == 0] >= -9 + i / 10).mean()), 4) for i in range(151)]),
   dots=dict(fake=np.round(rng.permutation(p[(y == 1) & (p > -90)])[:700], 2).tolist(), real=np.round(rng.permutation(p[(y == 0) & (p > -90)])[:700], 2).tolist()))
 if FINAL: old = json.load(open(root / "src/results.json")); out["ms95"] = old["ms95"]; out["n"]["timed"] = old["n"]["timed"]; json.dump(out, open(root / "src/results.json", "w"))
