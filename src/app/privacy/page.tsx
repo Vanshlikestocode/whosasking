@@ -1,8 +1,9 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Foot } from "../../site/Foot.tsx";
 export const metadata: Metadata = { title: "Privacy: Whosasking" };
 export default function Page() {
-  return <><header className="top" style={{ position: "static" }}><a className="logo" href="/">Whosasking</a></header><main className="sec can doc">
+  return <><header className="top" style={{ position: "static" }}><Link className="logo" href="/">Whosasking</Link></header><main className="sec can doc">
     <h1 style={{ fontSize: "clamp(40px,6vw,84px)" }}>It never reads what you type.</h1>
     <h2>What the extension reads</h2><p>On pages with a form, it reads what the page shows: its words, its address, its picture names, its links, and which boxes it has. It notices that a password box exists. It doesn’t read what’s in it.</p>
     <h2>Where that goes</h2><p>Nowhere. The check runs on your computer. The extension makes no network requests.</p>

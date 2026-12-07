@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Verdict } from "../engine/verdict.ts";
 import Magnet from "./reactbits/Magnet.tsx";
 import type { Stage } from "./scene.ts";
@@ -11,22 +11,26 @@ const NOTES = [
 ];
 const HOSTS = ["pondlet.account-check.example", "pondiet.example", "pondlet.example"];
 
+const FAKE = ["Fake.", "Says it's Pondlet.", `Lives at ${HOSTS[0]}`, "Password goes to night-post.example"];
+const REAL = ["Back.", "No warning signs found."];
+
 export function Hero() {
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLDivElement>(null), story = useRef<HTMLDivElement>(null), start = useRef<HTMLButtonElement>(null);
   const [v, setV] = useState<Verdict | null>(null);
   const [pick, setPick] = useState(0);
   const [hot, setHot] = useState(false);
   const [dark, setDark] = useState(false);
+  const [gone, setGone] = useState(false);
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const run = useRef<(i: number) => void>(() => {});
-  run.current = async (i: number) => {
+  const real = useRef(false);
+  const run = useCallback(async (i: number) => {
     const { judge } = await import("./fake.ts");
     setPick(i);
     const r = judge(i);
     setV(r);
-    stage.current?.setPage(HOSTS[i], NOTES[i], r.level === "stop" ? ["Fake.", `Says it's ${r.brand ?? "someone you know"}.`, `Lives at ${HOSTS[i]}`, "Password goes to night-post.example"] : ["Back.", "No warning signs found."]);
+    stage.current?.setPage(HOSTS[i], NOTES[i], r.level === "stop" ? ["Fake.", `Says it's ${r.brand ?? "someone you know"}.`, `Lives at ${HOSTS[i]}`, "Password goes to night-post.example"] : REAL);
     stage.current?.setCaught(r.level === "stop");
-  };
+  }, []);
   useEffect(() => {
     let dead = false;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,9 +49,11 @@ export function Hero() {
         (a.firstElementChild as HTMLElement).inert = show < 0.05;
       }
       stage.current?.scroll(x);
+      const home = x > 3.3; // the last act shows the real page; swapped while its back is turned
+      if (stage.current && home !== real.current) { real.current = home; stage.current.setPage(HOSTS[home ? 2 : 0], NOTES[home ? 2 : 0], home ? REAL : FAKE); }
       const past = y > el.offsetHeight - 60;
       if (past) stage.current?.pause(); else stage.current?.play();
-      setDark(x > 0.6 && x < 3.6);
+      setGone(past); setDark(x > 0.6 && x < 3.6);
       if (y > innerHeight * 0.5) { setV(null); stage.current?.setCaught(false); }
     };
     let t = 0;
@@ -57,7 +63,7 @@ export function Hero() {
         if (dead || !canvas.current) return;
         await document.fonts.ready;
         const st = getComputedStyle(document.documentElement).getPropertyValue("--stencil").trim();
-        stage.current = new Stage(canvas.current, { onBox: () => run.current(0), onHover: setHot }, still, HOSTS[0], NOTES[0], ["Fake.", "Says it's Pondlet.", `Lives at ${HOSTS[0]}`, "Password goes to night-post.example"], st);
+        stage.current = new Stage(canvas.current, { onBox: () => run(0), onHover: setHot }, still, HOSTS[0], NOTES[0], FAKE, st);
         onScroll();
         t = window.setInterval(() => { const b = scrollY < 40 ? stage.current?.boxOnScreen() : null; setBox(b && b.w > 20 ? b : null); }, 500);
       } catch {
@@ -67,16 +73,16 @@ export function Hero() {
     void go();
     addEventListener("scroll", onScroll, { passive: true });
     return () => { dead = true; clearInterval(t); removeEventListener("scroll", onScroll); stage.current?.dispose(); stage.current = null; };
-  }, []);
+  }, [run]);
   useEffect(() => { if (v) panel.current?.focus({ preventScroll: true }); }, [v === null]); // eslint-disable-line react-hooks/exhaustive-deps
-  const close = () => { setV(null); setPick(0); stage.current?.setPage(HOSTS[0], NOTES[0], ["Fake."]); stage.current?.setCaught(false); start.current?.focus({ preventScroll: true }); };
+  const close = () => { setV(null); setPick(0); stage.current?.setPage(HOSTS[0], NOTES[0], FAKE); stage.current?.setCaught(false); start.current?.focus({ preventScroll: true }); };
   const stop = v?.level === "stop";
   return (
     <>
-      <header className={`top ${dark || stop ? "dark" : ""}`}><a className="logo" href="#top">Whosasking</a><nav aria-label="Main"><a href="#results">Results</a><a href="#price">Price</a><a href="/guide">I got fooled</a></nav></header>
+      <header className={`top ${dark || stop ? "dark" : ""} ${gone ? "gone" : ""}`}><a className="logo" href="#top">Whosasking</a><nav aria-label="Main"><a href="#results">Results</a><a href="#price">Price</a><a href="/guide">I got fooled</a></nav></header>
       <div className="poster" aria-hidden />
       <canvas ref={canvas} className={`stage ${hot ? "hot" : ""}`} aria-hidden />
-      {box && !v && <><div className="ring" aria-hidden style={{ left: box.x, top: box.y, width: box.w, height: box.h }} /><button className="hit" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} onClick={() => run.current(0)}><span className="sr-only">Password box on the made-up login page</span></button></>}
+      {box && !v && <><div className="ring" aria-hidden style={{ left: box.x, top: box.y, width: box.w, height: box.h }} /><button className="hit" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} onClick={() => run(0)}><span className="sr-only">Password box on the made-up login page</span></button></>}
       {v && (
         <div className="verdict" role="dialog" aria-labelledby="vt" ref={panel} tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && close()}>
           <div aria-live="polite">
@@ -84,7 +90,7 @@ export function Hero() {
             <p className="sub">{stop ? "Don't type here." : "Same page, its own address. We stay out of the way."}</p>
             {v.level === "stop" && <ul key={pick}>{v.reasons.map((r, i) => <li key={r.key} style={{ animationDelay: `${0.25 + i * 0.09}s` }}>{r.text}</li>)}</ul>}
           </div>
-          <fieldset className="addr"><legend>Same page, different address</legend>{HOSTS.map((h, i) => <label key={h}><input type="radio" name="host" checked={pick === i} onChange={() => run.current(i)} />{h}</label>)}</fieldset>
+          <fieldset className="addr"><legend>Same page, different address</legend>{HOSTS.map((h, i) => <label key={h}><input type="radio" name="host" checked={pick === i} onChange={() => run(i)} />{h}</label>)}</fieldset>
           <p style={{ marginTop: 14, fontSize: 15 }}>Pondlet is made up. The checker is the real one, running in this tab.</p>
           <button className="quietlink" onClick={close}>Close</button>
         </div>
@@ -93,7 +99,7 @@ export function Hero() {
         <section className="act" style={{ visibility: v ? "hidden" : undefined }}><div>
           <h1>Who’s asking for your password?</h1>
           <p>This page is a fake. Go to type in it and see what happens.</p>
-          <div className="cta"><Magnet padding={60} magnetStrength={5}><button ref={start} className="btn" onClick={() => run.current(0)}>Click the password box</button></Magnet><a className="btn line" href="#link">Check a link</a></div>
+          <div className="cta"><Magnet padding={60} magnetStrength={5}><button ref={start} className="btn" onClick={() => run(0)}>Try the password box</button></Magnet><a className="btn line" href="#link">Check a link</a></div>
         </div></section>
         <section className="act night"><div><h2>First, who does it say it is?</h2><p>It reads the name, the words and the boxes, the way you do. All on your own device.</p></div></section>
         <section className="act night"><div><h2>Then, who is it really?</h2><p>The logo is easy to copy. The address is much harder, and one swapped letter is easy to miss.</p></div></section>

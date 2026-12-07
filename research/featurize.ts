@@ -13,7 +13,7 @@ for (const file of readdirSync(B + "data").filter((f) => f.endsWith(".gz"))) {
   const n = { b: 0, p: 0 };
   for await (const l of createInterface({ input: createReadStream(B + "data/" + file).pipe(createGunzip()) })) {
     const r = JSON.parse(l);
-    r.y ? n.p++ : n.b++;
+    if (r.y) n.p++; else n.b++;
     const x = features(r.f);
     if (!(x.a_pw || x.a_card || x.a_code || x.a_seed || x.a_id || x.a_login)) continue;
     w.write(JSON.stringify({ id: r.id, y: r.y, target: r.target, date: r.date, site: r.f.site, host: r.f.host, asks: r.f.asks, title: r.f.title, x, t: reading(r.f), k: tokens(reading(r.f)) }) + "\n");

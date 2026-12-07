@@ -1,0 +1,80 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+const SIZES = { phone: { width: 375, height: 812 }, desk: { width: 1440, height: 900 } };
+const axe = async (p: Page) => expect((await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" , ")}`)).toEqual([]);
+for (const [name, viewport] of Object.entries(SIZES)) test.describe(name, () => {
+  test.use({ viewport, hasTouch: name === "phone" });
+  let bad: string[], out: string[];
+  test.beforeEach(({ page }) => {
+    bad = []; out = [];
+    page.on("console", (m) => m.type() === "error" && bad.push(m.text()));
+    page.on("pageerror", (e) => bad.push(String(e)));
+    page.on("request", (r) => { if (!/^(http:\/\/127\.0\.0\.1:4291|data:|blob:)/.test(r.url())) out.push(r.url()); });
+  });
+  test.afterEach(() => { expect(bad).toEqual([]); expect(out).toEqual([]); });
+
+  test("the fake is unmasked, the real one isn't", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Password box" }).waitFor({ timeout: 20000 });
+    await page.getByRole("button", { name: "Password box" }).click();
+    const d = page.getByRole("dialog");
+    await expect(d.getByRole("heading")).toHaveText("This looks like Pondlet, but it isn't.");
+    await expect(d).toContainText("Don't type here.");
+    await page.waitForTimeout(1500);
+    await axe(page);
+    await d.getByLabel("pondlet.example", { exact: true }).check();
+    await expect(d.getByRole("heading")).toHaveText("No warning signs found.");
+    await d.getByLabel("pondiet.example").check();
+    await expect(d).toContainText("Letters in the address are swapped");
+    await page.keyboard.press("Escape");
+    await expect(d).toBeHidden();
+  });
+  test("works by keyboard alone", async ({ page }) => {
+    await page.goto("/");
+    const b = page.getByRole("button", { name: "Try the password box" });
+    await b.focus(); await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(b).toBeFocused();
+  });
+  test("link checker", async ({ page }) => {
+    await page.goto("/");
+    const i = page.getByLabel("Link to check");
+    const ask = async (u: string) => { await i.fill(u); await i.press("Enter"); };
+    await ask("https://instagram.com.account-help.example/login");
+    await expect(page.locator("#link")).toContainText("The address uses the name Instagram");
+    await expect(page.locator("#link")).toContainText("We haven’t seen the page.");
+    await ask("https://www.instagram.com/");
+    await expect(page.locator("#link")).toContainText("No warning signs found in the address.");
+    await expect(page.locator("#link")).not.toContainText(/\bsafe\b/i);
+    for (const bad of ["javascript:alert(1)", "<img src=x onerror=alert(1)>", "", " ", "http://[", "a".repeat(1990)]) await ask(bad);
+    await expect(page.locator("#link")).toContainText(/isn’t a link|warning signs|address/);
+    await axe(page);
+  });
+  for (const u of ["/guide", "/privacy", "/results"]) test(`${u} reads well`, async ({ page }) => {
+    await page.goto(u); await page.waitForTimeout(600);
+    await axe(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+  test("nothing sticks out sideways", async ({ page }) => {
+    await page.goto("/");
+    for (let y = 0; y < 14; y++) { await page.evaluate((k) => scrollTo(0, k * innerHeight), y); await page.waitForTimeout(120); }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(400);
+    await axe(page);
+  });
+});
+test("reduced motion holds still", async ({ browser }) => {
+  const p = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await p.goto("http://127.0.0.1:4291/");
+  await p.getByRole("button", { name: "Password box" }).waitFor({ timeout: 20000 });
+  await p.waitForTimeout(1500);
+  const a = await p.screenshot(); await p.waitForTimeout(900);
+  expect((await p.screenshot()).equals(a)).toBe(true);
+});
+test("no WebGL: the warning still works", async ({ page }) => {
+  await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...r: unknown[]) { return /webgl/.test(k) ? null : (g as any).call(this, k, ...r); } as any; });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the password box" }).click();
+  await expect(page.getByRole("dialog")).toContainText("This looks like Pondlet");
+});

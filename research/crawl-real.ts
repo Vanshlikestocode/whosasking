@@ -11,7 +11,7 @@ const todo = list.filter((x) => !done.has(x[1])).slice(0, Number(process.argv[2]
 const engine = buildSync({ stdin: { contents: `import {extract} from "./src/engine/extract.ts"; globalThis.__x=()=>extract(document,location.href)`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "iife" }).outputFiles[0].text;
 const LOGIN = /^(log ?in|sign ?in|login|signin|my account|account|customer login|online banking|iniciar sesi[oó]n|entrar|acceder|connexion|se connecter|mon compte|anmelden|einloggen|mein konto|login\/register|log in\/register|accedi|inloggen|logga in|logg inn|ログイン|로그인|登录|登入|войти|giriş( yap)?|zaloguj( się)?|přihlásit( se)?|student portal|portal|webmail|student login|staff login|internet banking|manage booking|members?)$/i;
 const br = await chromium.launch();
-let left = todo.slice();
+const left = todo.slice();
 async function worker() {
   for (let job; (job = left.shift()); ) {
     const [kind, url] = job;

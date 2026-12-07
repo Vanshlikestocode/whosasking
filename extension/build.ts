@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { cpSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
 import { PAGES, STEPS, TYPED } from "../src/guide.ts";
 const test = process.argv[2] === "test"; // knows the invented test brand; never shipped
 const out = test ? "dist/extension-test" : "dist/extension";

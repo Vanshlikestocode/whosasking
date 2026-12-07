@@ -15,11 +15,12 @@ const WIDE: Key[] = [
 ];
 const TALL: Key[] = [
   { p: [0, 3.6, 13.6], t: [0, 3.5, 0], turn: -0.26, night: 0 },
-  { p: [0, 3.4, 10], t: [0, 3.3, 0], turn: -0.1, night: 1 },
+  { p: [0, 4.2, 12], t: [0, 4.1, 0], turn: -0.1, night: 1 },
   { p: [0, 4.4, 8.4], t: [0, 4.3, 0], turn: -0.08, night: 1 },
-  { p: [0.4, 3.5, 13], t: [0.3, 3.1, 0], turn: Math.PI - 0.45, night: 1 },
+  { p: [0.4, 4.4, 15], t: [0.3, 4.1, 0], turn: Math.PI - 0.45, night: 1 },
   { p: [0, 4.2, 16], t: [0, 4.1, 0], turn: Math.PI * 2 - 0.3, night: 0 },
 ];
+const TALL_CAUGHT: Pick<Key, "p" | "t"> = { p: [0.3, 1.2, 20], t: [0.3, -0.75, 0] }; // set up top, warning below
 const tex = (c: HTMLCanvasElement) => {
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
@@ -288,6 +289,7 @@ export class Stage {
     this.at += (this.target - this.at) * ease(5);
     const k = this.keyAt(this.at);
     const hero = this.at < 0.45;
+    if (this.tall && this.caught && hero) Object.assign(k, TALL_CAUGHT);
     const goTurn = this.caught && hero ? Math.PI - 0.42 : k.turn + (hero ? Math.sin(t * 0.6) * 0.025 : 0);
     if (this.still) this.turn = goTurn;
     else { this.vt += ((goTurn - this.turn) * 34 - this.vt * 7.4) * dt; this.turn += this.vt * dt; }

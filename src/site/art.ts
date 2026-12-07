@@ -50,7 +50,7 @@ export function drawPage(host: string) {
   pond(g, 500, 300, 1.35);
   g.fillStyle = "#15323a"; g.textAlign = "center";
   g.font = `800 108px ${FONT}`; g.fillText("pondlet", 512, 470);
-  g.font = `500 35px ${FONT}`; g.fillText("Your account will be closed in 24 hours.", 512, 566); g.fillText("Sign in to keep your photos.", 512, 614);
+  g.font = `500 35px ${FONT}`; for (const [i, t] of (host === "pondlet.example" ? ["See what your friends", "are up to."] : ["Your account will be closed in 24 hours.", "Sign in to keep your photos."]).entries()) g.fillText(t, 512, 566 + i * 48);
   g.textAlign = "left";
   g.fillStyle = "#fff"; rr(g, BOX.x, 712, BOX.w, BOX.h, 28); g.fill(); rr(g, BOX.x, BOX.y, BOX.w, BOX.h, 28); g.fill();
   g.fillStyle = "#55737a"; g.font = `500 37px ${FONT}`; g.fillText("Email or username", 194, 770); g.fillText("Password", 194, 920);
@@ -68,6 +68,7 @@ export function drawInk(host: string, notes: { at: [number, number]; t: string }
   g.textBaseline = "middle"; g.lineCap = "round";
   const wob = (x0: number, y0: number, x1: number, y1: number) => { g.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24; g.lineTo(x0 + (x1 - x0) * t + Math.sin(i * 1.7) * 3, y0 + (y1 - y0) * t + Math.cos(i * 2.1) * 3); } g.stroke(); };
   g.strokeStyle = "#fff"; g.lineWidth = 7;
+  if (!notes.length) return c; // the real page has nothing to point at
   g.beginPath(); g.ellipse(560, 60, 430, 56, -0.01, 0.2, 6.6); g.stroke();
   g.beginPath(); g.ellipse(512, 918, 420, 92, 0.01, 0.1, 6.5); g.stroke();
   pond(g, 500, 300, 1.35, "#fff");

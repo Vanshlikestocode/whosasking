@@ -13,7 +13,7 @@ export default function Home() {
         <div className="rest">
           <Links />
           <section className="sec can" id="results">
-            <h2>{pc(R.caught)} of brand-new fakes, caught.</h2>
+            <h2>{pc(R.caught)} of unseen fakes, caught.</h2>
             <p className="lead">Tested on {R.n.fakes.toLocaleString("en")} fake pages collected after everything it learned from. Address rules alone, kept just as quiet, caught {pc(R.address)}.</p>
             <Jumpy />
             <div className="scroll" tabIndex={0} role="region" aria-label="Test results"><table>
